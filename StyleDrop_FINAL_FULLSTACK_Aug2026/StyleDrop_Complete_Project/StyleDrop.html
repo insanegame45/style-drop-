@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StyleDrop - Express Fashion & Admin Control</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  
+  <style>
+    :root {
+      --primary: #111111;
+      --accent: #ff3b30;
+      --dark: #1a1a1a;
+      --light-bg: #f5f5f7;
+      --white: #ffffff;
+      --border: #e5e5ea;
+      --text-muted: #8e8e93;
+      --success: #34c759;
+      --warning: #ff9500;
+      --blue: #007aff;
+      --transition-speed: 0.3s;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; transition: background-color 0.2s ease, border-color 0.2s ease; }
+    body { background-color: var(--light-bg); color: var(--dark); overflow-x: hidden; }
+    .hidden { display: none !important; }
+
+    /* Keyframe Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes scaleUp {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes welcomePulse {
+      0% { opacity: 0; transform: scale(0.9) translateY(20px); filter: blur(4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+    }
+
+    /* Welcome / Splash Screen Overlay */
+    #welcomeScreen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #1a1a1a 0%, #0d0d0d 100%);
+      color: var(--white);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      padding: 2rem;
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    .welcome-content {
+      animation: welcomePulse 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      max-width: 700px;
+    }
+
+    .welcome-content h1 {
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      margin-bottom: 1rem;
+    }
+
+    .welcome-content h1 span {
+      color: var(--accent);
+    }
+
+    .welcome-content p {
+      font-size: 1.2rem;
+      color: #a1a1aa;
+      margin-bottom: 2.5rem;
+      line-height: 1.6;
+    }
+
+    .skip-welcome-btn {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      padding: 0.8rem 2rem;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 4px 15px rgba(255, 59, 48, 0.3);
+    }
+
+    .skip-welcome-btn:hover {
+      background: #e03229;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 59, 48, 0.4);
+    }
+
+    .skip-welcome-btn:active {
+      transform: translateY(0);
+    }
+
+    /* General Views & Card Transitions */
+    .auth-container, #appView > div {
+      animation: fadeIn var(--transition-speed) ease-in-out forwards;
+    }
+
+    /* Auth Views Layout */
+    .auth-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      background: linear-gradient(135deg, #111 0%, #222 100%);
+    }
+
+    .auth-card {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      animation: scaleUp var(--transition-speed) ease-in-out forwards;
+    }
+
+    .auth-card h2 { font-size: 1.6rem; margin-bottom: 0.5rem; }
+    .auth-card p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+    .form-row { display: flex; gap: 1rem; }
+    .form-row .form-group { flex: 1; }
+
+    .form-group { margin-bottom: 1.1rem; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; }
+    .form-group label .required-asterisk { color: var(--accent); }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.9rem; outline: none; background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.1);
+    }
+    .form-group textarea { resize: vertical; height: 70px; }
+
+    .auth-btn {
+      width: 100%; padding: 0.85rem; background: var(--primary);
+      color: var(--white); border: none; border-radius: 6px;
+      font-weight: 600; font-size: 0.95rem; cursor: pointer; margin-top: 0.5rem;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .auth-btn:hover { background: #333; }
+    .auth-btn:active { transform: scale(0.98); }
+
+    /* Social Sign-In Buttons */
+    .social-divider {
+      display: flex; align-items: center; text-align: center; color: var(--text-muted);
+      font-size: 0.8rem; font-weight: 600; margin: 1.5rem 0;
+    }
+    .social-divider::before, .social-divider::after {
+      content: ''; flex: 1; border-bottom: 1px solid var(--border);
+    }
+    .social-divider span { padding: 0 0.8rem; }
+
+    .social-btn-container { display: flex; flex-direction: column; gap: 0.75rem; }
+    .social-btn {
+      width: 100%; padding: 0.75rem; border: 1px solid var(--border);
+      border-radius: 6px; background: white; font-size: 0.9rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+      cursor: pointer; transition: background 0.2s, transform 0.1s;
+    }
+    .social-btn:hover { background: #f9f9f9; transform: translateY(-1px); }
+    .social-btn:active { transform: translateY(0); }
+    .social-btn.apple { background: #000; color: white; border-color: #000; }
+    .social-btn.apple:hover { background: #222; }
+
+    .auth-toggle { text-align: center; margin-top: 1.2rem; font-size: 0.85rem; color: var(--text-muted); }
+    .auth-toggle a { color: var(--primary); font-weight: 600; text-decoration: none; cursor: pointer; }
+    .auth-toggle a:hover { text-decoration: underline; }
+
+    .status-msg { padding: 0.8rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 1rem; animation: fadeIn 0.2s ease; }
+    .status-msg.error { background: #ffe5e5; color: var(--accent); }
+    .status-msg.warning { background: #fff3e0; color: #e65100; }
+    .status-msg.success { background: #e8f5e9; color: #2e7d32; }
+
+    /* Navigation */
+    .navbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.2rem 2.5rem; background: var(--white);
+      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+    }
+
+    .logo { font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; cursor: pointer; }
+    .logo span { color: var(--accent); }
+
+    .search-bar input {
+      width: 350px; padding: 0.7rem 1.2rem; border-radius: 8px;
+      border: 1px solid var(--border); outline: none; background-color: #fafafa; font-size: 0.9rem;
+      transition: width 0.3s ease, border-color 0.2s;
+    }
+    .search-bar input:focus { width: 400px; border-color: var(--primary); background: #fff; }
+
+    .user-profile { display: flex; align-items: center; gap: 1rem; }
+    .user-badge { font-size: 0.85rem; font-weight: 600; background: var(--light-bg); padding: 0.4rem 0.8rem; border-radius: 6px; }
+
+    .logout-btn, .admin-nav-btn {
+      padding: 0.5rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .logout-btn { background: none; border: 1px solid var(--border); }
+    .logout-btn:hover { background: #f1f1f3; }
+    .admin-nav-btn { background: var(--accent); color: white; border: none; }
+    .admin-nav-btn:hover { opacity: 0.9; }
+
+    /* Admin Workspace Dashboard */
+    .admin-dashboard { max-width: 1240px; margin: 2rem auto; padding: 0 1.5rem; }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    .admin-actions { display: flex; gap: 0.8rem; }
+    
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    .stat-card {
+      background: white; padding: 1.5rem; border-radius: 10px; border: 1px solid var(--border);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 6px 15px rgba(0,0,0,0.05); }
+    .stat-card h4 { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem; }
+    .stat-card .value { font-size: 1.8rem; font-weight: 700; }
+
+    .admin-tabs { display: flex; gap: 1rem; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
+    .admin-tab { padding: 0.8rem 1.2rem; background: none; border: none; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: color 0.2s; }
+    .admin-tab.active { border-color: var(--primary); color: var(--primary); }
+
+    .admin-card-section { background: white; border-radius: 10px; border: 1px solid var(--border); padding: 1.5rem; animation: fadeIn 0.3s ease; }
+
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    .data-table th, .data-table td { padding: 0.85rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .data-table th { background: #fafafa; font-weight: 600; }
+    .data-table tr { transition: background 0.15s; }
+    .data-table tbody tr:hover { background: #fafafc; }
+
+    .status-badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+    .status-badge.received { background: #f2f2f7; color: #3a3a3c; }
+    .status-badge.processing { background: #fff3e0; color: #e65100; }
+    .status-badge.delivery { background: #e3f2fd; color: #0d47a1; }
+    .status-badge.delivered { background: #e8f5e9; color: #1b5e20; }
+    .status-badge.momo-pending { background: #fff9c4; color: #f57f17; }
+    .status-badge.success { background: #e8f5e9; color: #1b5e20; }
+
+    .cat-badge {
+      display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem;
+      font-weight: 600; background: var(--light-bg); border: 1px solid var(--border); text-transform: capitalize;
+    }
+
+    .action-btn {
+      padding: 0.5rem 0.9rem; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .action-btn:hover { opacity: 0.85; }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn.add-prod { background: var(--success); color: white; }
+    .action-btn.manage-cat { background: var(--blue); color: white; }
+    .action-btn.approve { background: var(--success); color: white; }
+    .action-btn.reject { background: var(--accent); color: white; }
+    .action-btn.status { background: var(--blue); color: white; }
+    .action-btn.view { background: var(--primary); color: white; margin-right: 0.4rem; }
+    .action-btn.test { background: var(--warning); color: white; margin-bottom: 0.8rem; }
+
+    /* Modal Overlay & Transitions */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; z-index: 400;
+      opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .modal-overlay:not(.hidden) { opacity: 1; visibility: visible; }
+    
+    .modal-card {
+      background: white; width: 100%; max-width: 550px; padding: 2rem; border-radius: 12px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.25); max-height: 90vh; overflow-y: auto;
+      transform: translateY(20px) scale(0.95); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-overlay:not(.hidden) .modal-card { transform: translateY(0) scale(1); }
+
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; }
+    .modal-header h3 { font-size: 1.3rem; }
+    .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; transition: color 0.2s; }
+    .modal-close:hover { color: var(--accent); }
+
+    /* Category Tag List inside Manage Modal */
+    .category-chip-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; border: 1px solid var(--border); padding: 0.8rem; border-radius: 6px; background: #fafafa; }
+    .category-chip { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--white); padding: 0.35rem 0.7rem; border-radius: 20px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600; animation: fadeIn 0.2s ease; }
+    .category-chip button { background: none; border: none; color: var(--accent); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+
+    .file-input-wrapper {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+      background: #fafafa;
+      cursor: pointer;
+      margin-top: 0.4rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .file-input-wrapper:hover { border-color: var(--primary); background: #f0f0f2; }
+    .file-input-wrapper input[type="file"] { display: none; }
+    .file-input-label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--blue); cursor: pointer; }
+    .img-preview { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; margin-top: 0.8rem; border: 1px solid var(--border); animation: fadeIn 0.2s ease; }
+
+    /* Ordered Product Detail List */
+    .ordered-item-row { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 0; border-bottom: 1px solid var(--border); }
+    .ordered-item-info { display: flex; align-items: center; gap: 1rem; }
+    .ordered-item-img { width: 50px; height: 50px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); }
+
+    /* Customer Meta Card inside Order Modal */
+    .customer-info-box { background: var(--light-bg); border: 1px solid var(--border); padding: 0.9rem; border-radius: 6px; margin-bottom: 1.2rem; font-size: 0.85rem; }
+
+    /* Standard Store Styles */
+    .hero { background: #0d0d0d; color: var(--white); text-align: center; padding: 4rem 1.5rem; }
+    .hero .badge { text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1.5px; background: #262626; color: #a1a1aa; padding: 0.3rem 0.8rem; border-radius: 20px; display: inline-block; margin-bottom: 1rem; }
+    .hero h1 { font-size: 2.5rem; font-weight: 700; margin-bottom: 0.8rem; }
+    .hero p { color: #a1a1aa; max-width: 600px; margin: 0 auto; font-size: 1rem; }
+
+    .container { max-width: 1240px; margin: 2.5rem auto; padding: 0 1.5rem; }
+    .categories { display: flex; gap: 0.6rem; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 0.5rem; scrollbar-width: thin; }
+    .category-btn {
+      padding: 0.6rem 1.2rem; border: 1px solid var(--border); background: var(--white); border-radius: 6px;
+      cursor: pointer; font-weight: 500; font-size: 0.9rem; white-space: nowrap;
+      transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.1s;
+    }
+    .category-btn:hover { background: #eaeaea; }
+    .category-btn.active { background: var(--primary); color: var(--white); border-color: var(--primary); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.8rem; }
+    .card {
+      background: var(--white); border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+      display: flex; flex-direction: column; transition: transform 0.3s ease, box-shadow 0.3s ease;
+      animation: fadeIn 0.4s ease;
+    }
+    .card:hover { transform: translateY(-5px); box-shadow: 0 12px 25px rgba(0,0,0,0.08); }
+    .card-img { height: 320px; background-size: cover; background-position: center; position: relative; transition: transform 0.5s ease; }
+    .card:hover .card-img { transform: scale(1.03); }
+    .express-tag { position: absolute; top: 12px; left: 12px; background: rgba(255, 255, 255, 0.9); padding: 0.25rem 0.6rem; font-size: 0.7rem; font-weight: 700; border-radius: 4px; text-transform: uppercase; }
+    .card-category-tag { position: absolute; top: 12px; right: 12px; background: rgba(17, 17, 17, 0.85); color: #fff; padding: 0.25rem 0.6rem; font-size: 0.7rem; font-weight: 600; border-radius: 4px; text-transform: capitalize; }
+    .card-body { padding: 1.2rem; display: flex; flex-direction: column; flex-grow: 1; }
+    .card-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.3rem; }
+    .card-desc { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; flex-grow: 1; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; }
+    .price { font-weight: 700; font-size: 1.1rem; }
+
+    .add-btn, .cart-btn {
+      background: var(--primary); color: var(--white); border: none; padding: 0.6rem 1.2rem;
+      border-radius: 6px; font-weight: 600; cursor: pointer; transition: background 0.2s, transform 0.1s;
+    }
+    .add-btn:hover, .cart-btn:hover { background: #333; }
+    .add-btn:active, .cart-btn:active { transform: scale(0.96); }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px);
+      display: none; z-index: 200; opacity: 0; transition: opacity 0.3s ease;
+    }
+    .overlay.visible { display: block; opacity: 1; }
+
+    .cart-drawer {
+      position: fixed; top: 0; right: -420px; width: 400px; height: 100%; background: var(--white);
+      z-index: 300; transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column;
+      box-shadow: -5px 0 25px rgba(0,0,0,0.15);
+    }
+    .cart-drawer.open { right: 0; }
+    .cart-header { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .close-btn { background: none; border: none; font-size: 1.6rem; cursor: pointer; transition: color 0.2s; }
+    .close-btn:hover { color: var(--accent); }
+    .cart-items { flex-grow: 1; overflow-y: auto; padding: 1.5rem; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; border-bottom: 1px solid #f1f2f6; padding-bottom: 0.8rem; animation: fadeIn 0.2s ease; }
+    .cart-footer { padding: 1.5rem; border-top: 1px solid var(--border); background: #fafafa; }
+    .total-row { display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .checkout-btn {
+      width: 100%; padding: 0.9rem; background: var(--primary); color: var(--white); border: none;
+      border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .checkout-btn:hover { background: #333; }
+    .checkout-btn:active { transform: scale(0.98); }
+
+    /* Payment Option Select Styles */
+    .payment-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-bottom: 1.2rem;
+    }
+    .payment-option-label {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .payment-option-label:hover {
+      background: #fdfdfd;
+      border-color: var(--primary);
+    }
+    .payment-option-label input[type="radio"] {
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Mobile Money Information Box */
+    .momo-info-box {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      padding: 0.85rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      color: #795548;
+    }
+
+    /* MoMo Pending Modal Screen */
+    .momo-pending-card {
+      text-align: center;
+      padding: 2.5rem 2rem;
+    }
+    .momo-spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid var(--border);
+      border-top-color: var(--warning);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1.5rem auto;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  
+/* ===== StyleDrop Complete Commerce Upgrade ===== */
+.sd-enhance{font-size:.9rem}
+.sd-user-actions{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+.sd-mini-btn{border:1px solid var(--border);background:#fff;padding:.45rem .65rem;border-radius:7px;cursor:pointer;font-size:.78rem}
+.sd-mini-btn:hover{border-color:var(--primary);transform:translateY(-1px)}
+.sd-panel{background:#fff;border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin:1rem auto;max-width:1200px;box-shadow:0 8px 30px rgba(0,0,0,.05)}
+.sd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+.sd-order-card,.sd-message-card,.sd-review-card,.sd-profile-card{border:1px solid var(--border);border-radius:10px;padding:1rem;background:#fff}
+.sd-order-card h4,.sd-message-card h4{margin:.1rem 0 .5rem}
+.sd-status-line{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
+.sd-step{padding:.35rem .55rem;border-radius:999px;background:#eee;color:#777;font-size:.72rem}
+.sd-step.done{background:#dff6e7;color:#16733a;font-weight:700}
+.sd-step.current{background:#111;color:#fff;font-weight:700}
+.sd-review-stars{letter-spacing:2px;color:#f2a900}
+.sd-modal-wide{max-width:760px!important}
+.sd-product-extra{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.6rem}
+.sd-wish{border:1px solid var(--border);background:#fff;border-radius:7px;padding:.4rem .55rem;cursor:pointer}
+.sd-wish.active{background:#ffe8ef;border-color:#ff9ab4}
+.sd-notice{padding:.7rem .9rem;border-radius:8px;margin:.5rem 0;background:#f4f4f4}
+.sd-notice.unread{border-left:4px solid var(--primary);background:#faf7f2}
+.sd-danger{background:#b42318!important;color:#fff!important}
+.sd-warning{background:#b7791f!important;color:#fff!important}
+.sd-success{background:#15803d!important;color:#fff!important}
+.sd-table-wrap{overflow:auto}
+.sd-toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+.sd-toolbar input,.sd-toolbar select{padding:.55rem .7rem;border:1px solid var(--border);border-radius:7px}
+@media(max-width:700px){.user-profile{gap:.25rem}.sd-user-actions{width:100%;justify-content:center}.sd-mini-btn{font-size:.7rem}.sd-panel{margin:.7rem}.sd-status-line{line-height:1.7}}
+
+  </style>
+<script src="styledrop-config.js"></script>
+</head>
+<body>
+
+  <!-- ================= WELCOME ANIMATION SCREEN ================= -->
+  <div id="welcomeScreen">
+    <div class="welcome-content">
+      <span style="text-transform: uppercase; letter-spacing: 2px; font-size: 0.8rem; color: var(--accent); font-weight: 700; display: inline-block; margin-bottom: 1rem;">Welcome Experience</span>
+      <h1>Welcome to <span>StyleDrop</span></h1>
+      <p>Discover express fashion, streetwear, and designer control panels built for speed and seamless style.</p>
+      <button class="skip-welcome-btn" id="skipWelcomeBtn">Enter Store &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ================= AUTHENTICATION VIEW ================= -->
+  <div id="authView" class="auth-container hidden">
+    
+    <!-- LOGIN CARD -->
+    <div id="loginCard" class="auth-card">
+      <h2>Welcome Back</h2>
+      <p>Sign in to access your account or control panel.</p>
+      <div id="loginStatus"></div>
+      
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Email Address or Username</label>
+          <input type="text" id="loginUsername" required placeholder="name@example.com or username" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="auth-btn">Sign In with Email</button>
+      </form>
+
+      <div class="social-divider"><span>OR CONTINUE WITH</span></div>
+
+      <div class="social-btn-container">
+        <button class="social-btn" onclick="startGoogleSignIn()">
+          <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.616z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>
+          Google Account
+        </button>
+      </div>
+
+      <div class="auth-toggle">Need an account? <a id="showRegister">Register Here</a></div>
+      
+      <div style="margin-top: 1.2rem; font-size: 0.75rem; color: #888; text-align: center; border-top: 1px solid var(--border); padding-top: 0.8rem;">
+        <strong>Admin Login:</strong> <code>kelvyn</code> / <code>zack45opoku</code><br/>
+        <strong>User Login:</strong> <code>user1</code> / <code>password</code>
+      </div>
+    </div>
+
+    <!-- REGISTER CARD -->
+    <div id="registerCard" class="auth-card hidden">
+      <h2>Create an Account</h2>
+      <p>All fields marked with <span style="color:var(--accent);">*</span> are strictly required to join.</p>
+      <div id="registerStatus"></div>
+
+      <div class="social-btn-container">
+        <button class="social-btn" onclick="startGoogleSignIn()">
+          <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.616z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>
+          Sign Up with Google
+        </button>
+      </div>
+
+      <div class="social-divider"><span>OR COMPLETE MANUAL REGISTRATION</span></div>
+
+      <form id="registerForm" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label>First Name <span class="required-asterisk">*</span></label>
+            <input type="text" id="regFirstName" required placeholder="Jane" />
+          </div>
+          <div class="form-group">
+            <label>Last Name <span class="required-asterisk">*</span></label>
+            <input type="text" id="regLastName" required placeholder="Doe" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email / Username <span class="required-asterisk">*</span></label>
+            <input type="email" id="regEmail" required placeholder="jane@example.com" />
+          </div>
+          <div class="form-group">
+            <label>Phone Number <span class="required-asterisk">*</span></label>
+            <input type="tel" id="regPhone" required placeholder="+1 (555) 000-0000" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date of Birth <span class="required-asterisk">*</span></label>
+            <input type="date" id="regDob" required />
+          </div>
+          <div class="form-group">
+            <label>Location (City, Country) <span class="required-asterisk">*</span></label>
+            <input type="text" id="regLocation" required placeholder="New York, USA" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Delivery Address <span class="required-asterisk">*</span></label>
+          <textarea id="regAddress" required placeholder="Street Name, Apt/Suite #, Zip Code"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Account Password <span class="required-asterisk">*</span></label>
+          <input type="password" id="regPassword" required placeholder="••••••••" />
+        </div>
+
+        <button type="submit" class="auth-btn">Submit Account Request</button>
+      </form>
+      <div class="auth-toggle">Already registered? <a id="showLogin">Log In</a></div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP VIEW ================= -->
+  <div id="appView" class="hidden">
+    <!-- Navbar -->
+    <nav class="navbar">
+      <div class="logo">STYLE<span>DROP</span></div>
+      <div class="search-bar" id="searchContainer">
+        <input type="text" id="searchInput" placeholder="Search dresses, jackets, sneakers..." />
+      </div>
+      <div class="user-profile">
+        <button id="toggleAdminViewBtn" class="admin-nav-btn hidden">Admin Workspace</button>
+        <span class="user-badge" id="userBadge">User</span>
+        <button class="cart-btn" id="openCartBtn">🛍️ Bag (<span id="cartCount">0</span>)</button>
+        <button class="logout-btn" id="logoutBtn">Logout</button>
+      </div>
+    </nav>
+
+    <!-- ADMIN WORKSPACE DASHBOARD -->
+    <div id="adminWorkspace" class="admin-dashboard hidden">
+      <div class="admin-header">
+        <h2>Administrator Control Center</h2>
+        <div class="admin-actions">
+          <button class="action-btn manage-cat" id="openManageCatModalBtn">🏷️ Manage Categories</button>
+          <button class="action-btn add-prod" id="openAddProdModalBtn">＋ Add Product</button>
+          <button class="action-btn" id="exitAdminBtn" style="background:#555; color:white;">Back to Store</button>
+        </div>
+      </div>
+
+      <!-- KPI Metrics -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h4>Pending Requests</h4>
+          <div class="value" id="statPending">0</div>
+        </div>
+        <div class="stat-card">
+          <h4>Total Approved Users</h4>
+          <div class="value" id="statUsers">0</div>
+        </div>
+        <div class="stat-card">
+          <h4>Total Store Revenue</h4>
+          <div class="value" id="statRevenue">$0.00</div>
+        </div>
+        <div class="stat-card">
+          <h4>Active Inventory Items</h4>
+          <div class="value" id="statProducts">0</div>
+        </div>
+      </div>
+
+      <!-- Admin Tabs -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" data-tab="usersTab">User Approvals</button>
+        <button class="admin-tab" data-tab="inventoryTab">Product Management</button>
+        <button class="admin-tab" data-tab="ordersTab">Customer Orders (<span id="ordersBadgeCount">0</span>)</button>
+      </div>
+
+      <!-- Tab 1: User Approvals -->
+      <div id="usersTab" class="admin-card-section">
+        <h3>Pending & Registered Access Requests</h3>
+        <table class="data-table">
+          <thead>
+            <tr><th>Full Name</th><th>Email / Username</th><th>Phone</th><th>Location</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="userTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 2: Inventory Management -->
+      <div id="inventoryTab" class="admin-card-section hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <h3>Live Store Products (<span id="productCount">0</span>)</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">Manage existing items or filter by item categories.</p>
+          </div>
+          <div style="display: flex; gap: 0.8rem; align-items: center;">
+            <select id="adminCategoryFilter" style="padding: 0.5rem 0.8rem; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85rem;">
+              <option value="all">All Categories</option>
+            </select>
+            <button class="action-btn manage-cat" id="tabManageCatBtn">🏷️ Categories</button>
+            <button class="action-btn add-prod" id="tabAddProdBtn">＋ Add New Product</button>
+          </div>
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr><th>Item Name</th><th>Item Category</th><th>Price</th><th>Delivery Time</th><th>Action</th></tr>
+          </thead>
+          <tbody id="inventoryTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 3: Customer Orders Workspace -->
+      <div id="ordersTab" class="admin-card-section hidden">
+        <div style="margin-bottom:1.2rem;">
+          <h3>Customer Ordered Products</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Review customer orders, check payment modes, inspect items, and confirm MoMo payments or advance shipping status.</p>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer Name</th>
+              <th>Phone & Location</th>
+              <th>Payment Method</th>
+              <th>Total Amount</th>
+              <th>Fulfillment Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CUSTOMER STOREFRONT VIEW -->
+    <div id="storefrontView">
+      <header class="hero">
+        <span class="badge">Express Delivery</span>
+        <h1>Trending looks, at your door in 2 hours.</h1>
+        <p>Shop top streetwear, designer essentials, and luxury activewear delivered directly from local boutiques.</p>
+      </header>
+
+      <main class="container">
+        <div class="categories" id="categoriesContainer"></div>
+        <section class="grid" id="productGrid"></section>
+      </main>
+    </div>
+
+    <!-- Cart Drawer & Checkout Payment Form -->
+    <div class="cart-drawer" id="cartDrawer">
+      <div class="cart-header">
+        <h2>Shopping Bag</h2>
+        <button class="close-btn" id="closeCartBtn">&times;</button>
+      </div>
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-footer">
+        <div class="total-row">
+          <span>Estimated Subtotal:</span>
+          <span id="cartTotal">$0.00</span>
+        </div>
+        
+        <div style="margin: 1rem 0 0.5rem 0;">
+          <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.5rem;">Select Payment Method:</label>
+          <div class="payment-options">
+            <label class="payment-option-label">
+              <input type="radio" name="paymentMethod" value="Credit Card" checked />
+              💳 Credit / Debit Card
+            </label>
+            <label class="payment-option-label">
+              <input type="radio" name="paymentMethod" value="Mobile Money" />
+              📱 Mobile Money (MoMo)
+            </label>
+            <label class="payment-option-label">
+              <input type="radio" name="paymentMethod" value="Cash on Delivery" />
+              💵 Cash on Delivery
+            </label>
+          </div>
+        </div>
+
+        <!-- Dynamic MoMo Information Box -->
+        <div id="momoInfoContainer" class="momo-info-box hidden">
+          <strong>📱 Mobile Money Instructions:</strong><br/>
+          Please send payment to phone number: <strong style="color:var(--primary); font-size:0.95rem;">0257053921</strong>.<br/>
+          <small>Once paid, your order will remain pending until admin confirmation.</small>
+        </div>
+
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.2rem;">🚚 Express shipping applied at checkout.</p>
+        <button class="checkout-btn" id="checkoutBtn">Checkout Now</button>
+      </div>
+    </div>
+
+    <!-- MANAGE CATEGORIES MODAL WINDOW -->
+    <div id="manageCategoriesModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Manage Item Categories</h3>
+          <button class="modal-close" id="closeManageCatModalBtn">&times;</button>
+        </div>
+        
+        <form id="addCategoryForm">
+          <div class="form-group">
+            <label>Add New Category Name</label>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="text" id="newCategoryInput" required placeholder="e.g. Swimwear, Activewear" />
+              <button type="submit" class="action-btn add-prod" style="white-space: nowrap;">＋ Add</button>
+            </div>
+          </div>
+        </form>
+
+        <div style="margin-top: 1.5rem;">
+          <label style="font-size: 0.85rem; font-weight: 600;">Active Storefront Categories:</label>
+          <div class="category-chip-list" id="categoryChipList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD PRODUCT MODAL WINDOW -->
+    <div id="addProductModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Add New Product</h3>
+          <button class="modal-close" id="closeAddProdModalBtn">&times;</button>
+        </div>
+        <form id="addItemForm">
+          <button type="button" class="action-btn test" id="loadTestSampleBtn">⚡ Fill with Sample Data</button>
+          
+          <div class="form-group">
+            <label>Product Title</label>
+            <input type="text" id="prodName" required placeholder="e.g. Vintage Denim Jacket" />
+          </div>
+
+          <div class="form-group">
+            <label>Item Category <span class="required-asterisk">*</span></label>
+            <select id="prodCategory" required>
+              <option value="" disabled selected>Select an item category</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Price ($)</label>
+            <input type="number" step="0.01" id="prodPrice" required placeholder="125.00" />
+          </div>
+          <div class="form-group">
+            <label>Delivery Estimate</label>
+            <input type="text" id="prodTime" required placeholder="e.g. 30 min" />
+          </div>
+
+          <div class="form-group">
+            <label>Product Image Source</label>
+            <div class="file-input-wrapper">
+              <label for="localFileInput" class="file-input-label">📁 Choose Image from Local Storage</label>
+              <input type="file" id="localFileInput" accept="image/*" />
+            </div>
+            <p style="text-align: center; margin: 0.6rem 0; font-size: 0.75rem; color: var(--text-muted);">— OR USE REMOTE URL —</p>
+            <input type="url" id="prodImage" placeholder="https://images.unsplash.com/..." />
+            <img id="imagePreview" class="img-preview hidden" alt="Product Image Preview" />
+          </div>
+
+          <button type="submit" class="auth-btn" style="background:var(--success); margin-top:0.8rem;">Publish Live to Store</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ORDERED PRODUCTS DETAILS MODAL -->
+    <div id="orderDetailsModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3 id="orderDetailsTitle">Order #000000</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted);" id="orderDetailsCustomer">Customer: -</p>
+          </div>
+          <button class="modal-close" id="closeOrderDetailsModalBtn">&times;</button>
+        </div>
+
+        <div class="customer-info-box" id="customerInfoMeta"></div>
+
+        <div id="orderDetailsItemsList" style="margin-bottom: 1.5rem;"></div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 1rem;">
+          <strong>Total Order Cost:</strong>
+          <span id="orderDetailsTotal" style="font-size: 1.2rem; font-weight: 700; color: var(--primary);">$0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOMO PENDING / STATUS MODAL -->
+    <div id="momoStatusModal" class="modal-overlay hidden">
+      <div class="modal-card momo-pending-card">
+        <div id="momoModalSpinnerContainer">
+          <div class="momo-spinner"></div>
+          <h3 id="momoModalTitle" style="margin-bottom: 0.5rem;">Payment Pending Confirmation</h3>
+          <p id="momoModalDesc" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+            Transaction initiated to mobile money number <strong>0257053921</strong>. Please complete the transfer on your phone. Awaiting administrator review and confirmation.
+          </p>
+        </div>
+        <div id="momoModalActionContainer">
+          <button class="auth-btn" id="closeMomoModalBtn" style="background: var(--primary);">View My Orders / Return to Store</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+  </div>
+
+  <script>
+    const defaultCategories = [
+      { id: "outerwear", label: "Outerwear" },
+      { id: "dresses", label: "Dresses" },
+      { id: "footwear", label: "Footwear" },
+      { id: "tops", label: "Tops & Shirts" },
+      { id: "bottoms", label: "Bottoms & Pants" },
+      { id: "accessories", label: "Accessories" }
+    ];
+
+    const defaultUsers = [
+      { 
+        id: 1, 
+        firstName: "Kelvyn", 
+        lastName: "Admin", 
+        username: "kelvyn", 
+        password: "zack45opoku", 
+        role: "admin", 
+        status: "approved",
+        phone: "+1 (555) 019-2831",
+        dob: "1990-01-01",
+        location: "Accra, Ghana",
+        address: "HQ Control Tower, Suite 400"
+      },
+      { 
+        id: 2, 
+        firstName: "John", 
+        lastName: "Doe", 
+        username: "user1", 
+        password: "password", 
+        role: "user", 
+        status: "approved",
+        phone: "+1 (555) 234-5678",
+        dob: "1995-05-15",
+        location: "New York, USA",
+        address: "742 Evergreen Terrace, Apt 4B"
+      }
+    ];
+
+    const defaultItems = [
+      { id: 1, name: "Oversized Denim Jacket", category: "outerwear", price: 120.00, deliveryTime: "60 min", image: "https://images.unsplash.com/photo-1544441893-675973e31985?w=600" },
+      { id: 2, name: "Silk Wrap Midi Dress", category: "dresses", price: 165.00, deliveryTime: "45 min", image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600" },
+      { id: 3, name: "Retro High-Top Sneakers", category: "footwear", price: 110.00, deliveryTime: "90 min", image: "https://images.unsplash.com/photo-1552346154-21d32810aba3?w=600" },
+      { id: 4, name: "Minimalist Leather Tote", category: "accessories", price: 195.00, deliveryTime: "30 min", image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=600" },
+      { id: 5, name: "Graphic Streetwear Tee", category: "tops", price: 55.00, deliveryTime: "25 min", image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600" },
+      { id: 6, name: "Tailored Cargo Trousers", category: "bottoms", price: 135.00, deliveryTime: "40 min", image: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=600" }
+    ];
+
+    const defaultOrders = [
+      {
+        id: 749201,
+        customerName: "John Doe",
+        phone: "+1 (555) 234-5678",
+        location: "New York, USA",
+        address: "742 Evergreen Terrace, Apt 4B",
+        paymentMethod: "Credit Card",
+        total: 285.00,
+        status: "Processing",
+        items: [
+          { id: 1, name: "Oversized Denim Jacket", category: "outerwear", price: 120.00, qty: 1, image: "https://images.unsplash.com/photo-1544441893-675973e31985?w=600" },
+          { id: 2, name: "Silk Wrap Midi Dress", category: "dresses", price: 165.00, qty: 1, image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600" }
+        ]
+      }
+    ];
+
+    if (!localStorage.getItem('categories')) localStorage.setItem('categories', JSON.stringify(defaultCategories));
+    if (!localStorage.getItem('users')) localStorage.setItem('users', JSON.stringify(defaultUsers));
+    if (!localStorage.getItem('items')) localStorage.setItem('items', JSON.stringify(defaultItems));
+    if (!localStorage.getItem('orders')) localStorage.setItem('orders', JSON.stringify(defaultOrders));
+
+    let categories = JSON.parse(localStorage.getItem('categories'));
+    let users = JSON.parse(localStorage.getItem('users'));
+    let items = JSON.parse(localStorage.getItem('items'));
+    let orders = JSON.parse(localStorage.getItem('orders'));
+    let currentUser = JSON.parse(sessionStorage.getItem('currentUser')) || null;
+    let cart = [];
+    let activeBase64Image = "";
+    let activeCategoryFilter = "all";
+
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const skipWelcomeBtn = document.getElementById('skipWelcomeBtn');
+    const authView = document.getElementById('authView');
+    const appView = document.getElementById('appView');
+    const loginCard = document.getElementById('loginCard');
+    const registerCard = document.getElementById('registerCard');
+    const toggleAdminViewBtn = document.getElementById('toggleAdminViewBtn');
+    const adminWorkspace = document.getElementById('adminWorkspace');
+    const storefrontView = document.getElementById('storefrontView');
+    const searchContainer = document.getElementById('searchContainer');
+    const addProductModal = document.getElementById('addProductModal');
+    const manageCategoriesModal = document.getElementById('manageCategoriesModal');
+    const orderDetailsModal = document.getElementById('orderDetailsModal');
+    const momoStatusModal = document.getElementById('momoStatusModal');
+    const momoInfoContainer = document.getElementById('momoInfoContainer');
+    const localFileInput = document.getElementById('localFileInput');
+    const prodImageInput = document.getElementById('prodImage');
+    const imagePreview = document.getElementById('imagePreview');
+    const adminCategoryFilter = document.getElementById('adminCategoryFilter');
+    const categoriesContainer = document.getElementById('categoriesContainer');
+    const prodCategorySelect = document.getElementById('prodCategory');
+    const categoryChipList = document.getElementById('categoryChipList');
+
+    skipWelcomeBtn.onclick = () => { dismissWelcomeScreen(); };
+
+    function dismissWelcomeScreen() {
+      welcomeScreen.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+      welcomeScreen.style.opacity = '0';
+      welcomeScreen.style.transform = 'scale(1.05)';
+      setTimeout(() => {
+        welcomeScreen.classList.add('hidden');
+        checkAuth();
+      }, 500);
+    }
+
+    // Toggle Mobile Money Info Box in Drawer based on Radio Selection
+    document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        if (e.target.value === 'Mobile Money') {
+          momoInfoContainer.classList.remove('hidden');
+        } else {
+          momoInfoContainer.classList.add('hidden');
+        }
+      });
+    });
+
+    function renderCategoriesUI() {
+      categoriesContainer.innerHTML = `<button class="category-btn ${activeCategoryFilter === 'all' ? 'active' : ''}" data-category="all">All Items</button>`;
+      categories.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = `category-btn ${activeCategoryFilter === cat.id ? 'active' : ''}`;
+        btn.dataset.category = cat.id;
+        btn.innerText = cat.label;
+        btn.onclick = (e) => {
+          document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+          e.target.classList.add('active');
+          renderProducts(cat.id);
+        };
+        categoriesContainer.appendChild(btn);
+      });
+
+      const currentAdminFilterVal = adminCategoryFilter.value;
+      adminCategoryFilter.innerHTML = `<option value="all">All Categories</option>`;
+      categories.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat.id;
+        opt.innerText = cat.label;
+        adminCategoryFilter.appendChild(opt);
+      });
+      adminCategoryFilter.value = currentAdminFilterVal || 'all';
+
+      prodCategorySelect.innerHTML = `<option value="" disabled selected>Select an item category</option>`;
+      categories.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat.id;
+        opt.innerText = cat.label;
+        prodCategorySelect.appendChild(opt);
+      });
+
+      categoryChipList.innerHTML = '';
+      categories.forEach(cat => {
+        const chip = document.createElement('div');
+        chip.className = 'category-chip';
+        chip.innerHTML = `${cat.label} <button onclick="deleteCategory('${cat.id}')">&times;</button>`;
+        categoryChipList.appendChild(chip);
+      });
+    }
+
+    document.getElementById('addCategoryForm').onsubmit = (e) => {
+      e.preventDefault();
+      const catName = document.getElementById('newCategoryInput').value.trim();
+      if (!catName) return;
+
+      const catId = catName.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (categories.some(c => c.id === catId)) {
+        return alert('Category already exists!');
+      }
+
+      categories.push({ id: catId, label: catName });
+      localStorage.setItem('categories', JSON.stringify(categories));
+      document.getElementById('newCategoryInput').value = '';
+      renderCategoriesUI();
+      renderAdminDashboard();
+    };
+
+    window.deleteCategory = function(catId) {
+      if (confirm(`Delete category? Items in this category will stay, but the option will be removed.`)) {
+        categories = categories.filter(c => c.id !== catId);
+        localStorage.setItem('categories', JSON.stringify(categories));
+        renderCategoriesUI();
+        renderAdminDashboard();
+      }
+    };
+
+    function checkAuth() {
+      if (!welcomeScreen.classList.contains('hidden')) return;
+      if (currentUser) {
+        authView.classList.add('hidden');
+        appView.classList.remove('hidden');
+        document.getElementById('userBadge').innerText = `${currentUser.firstName || currentUser.name} (${currentUser.role})`;
+        
+        if (currentUser.role === 'admin') {
+          toggleAdminViewBtn.classList.remove('hidden');
+        } else {
+          toggleAdminViewBtn.classList.add('hidden');
+          showStorefront();
+        }
+      } else {
+        authView.classList.remove('hidden');
+        appView.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('showRegister').onclick = () => { loginCard.classList.add('hidden'); registerCard.classList.remove('hidden'); };
+    document.getElementById('showLogin').onclick = () => { registerCard.classList.add('hidden'); loginCard.classList.remove('hidden'); };
+
+    document.getElementById('loginForm').onsubmit = (e) => {
+      e.preventDefault();
+      const u = document.getElementById('loginUsername').value.trim();
+      const p = document.getElementById('loginPassword').value.trim();
+      const user = users.find(x => (x.username === u || x.email === u) && x.password === p);
+
+      if (!user) return document.getElementById('loginStatus').innerHTML = `<div class="status-msg error">Invalid credentials.</div>`;
+      if (user.status === 'pending') return document.getElementById('loginStatus').innerHTML = `<div class="status-msg warning">Pending admin approval.</div>`;
+      if (user.status === 'rejected') return document.getElementById('loginStatus').innerHTML = `<div class="status-msg error">Access request rejected.</div>`;
+
+      currentUser = user;
+      sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+      checkAuth();
+    };
+
+    // Google OAuth configuration.
+    // Replace this with the Web client ID from Google Cloud Console before production use.
+    const GOOGLE_CLIENT_ID = window.STYLEDROP_CONFIG?.googleClientId || "YOUR_GOOGLE_WEB_CLIENT_ID.apps.googleusercontent.com";
+
+    function startGoogleSignIn() {
+      if (GOOGLE_CLIENT_ID.startsWith("YOUR_")) {
+        document.getElementById('loginStatus').innerHTML =
+          `<div class="status-msg warning"><strong>Google Login setup required.</strong><br/>Add your Google Web Client ID to GOOGLE_CLIENT_ID in StyleDrop.html. After that, this button will use Google's standard account chooser.</div>`;
+        return;
+      }
+      if (!window.google?.accounts?.id) {
+        document.getElementById('loginStatus').innerHTML =
+          `<div class="status-msg error">Google Sign-In is still loading. Please try again.</div>`;
+        return;
+      }
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+        auto_select: false,
+        cancel_on_tap_outside: true
+      });
+      window.google.accounts.id.prompt();
+    }
+
+    function decodeJwtPayload(token) {
+      try {
+        const part = token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+        return JSON.parse(decodeURIComponent(atob(part).split('').map(c =>
+          '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
+      } catch { return null; }
+    }
+
+    function handleGoogleCredential(response) {
+      const profile = decodeJwtPayload(response.credential);
+      if (!profile?.email) {
+        document.getElementById('loginStatus').innerHTML =
+          `<div class="status-msg error">Google authentication could not be completed.</div>`;
+        return;
+      }
+
+      let user = users.find(u => u.email === profile.email || u.username === profile.email);
+      if (!user) {
+        user = {
+          id: Date.now(),
+          firstName: profile.given_name || profile.name?.split(' ')[0] || 'Google',
+          lastName: profile.family_name || profile.name?.split(' ').slice(1).join(' ') || 'User',
+          username: profile.email,
+          email: profile.email,
+          password: "google-oauth",
+          phone: "",
+          dob: "",
+          location: "",
+          address: "",
+          role: "user",
+          status: "approved",
+          authProvider: "Google",
+          googleSub: profile.sub,
+          picture: profile.picture || ""
+        };
+        users.push(user);
+        localStorage.setItem('users', JSON.stringify(users));
+      } else if (user.status === 'suspended') {
+        return document.getElementById('loginStatus').innerHTML =
+          `<div class="status-msg warning">Your account is suspended. Please contact StyleDrop support.</div>`;
+      } else if (user.status === 'banned') {
+        return document.getElementById('loginStatus').innerHTML =
+          `<div class="status-msg error">Your account has been banned and cannot sign in.</div>`;
+      }
+
+      currentUser = user;
+      sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+      checkAuth();
+    }
+
+    window.handleSocialAuth = (provider) => {
+      const email = prompt(`Enter your existing ${provider} email to join/sign in:`);
+      if (!email || !email.trim()) return alert("Registration cancelled. Email address is required to join.");
+
+      let user = users.find(u => u.username === email.trim() || u.email === email.trim());
+      if (user) {
+        if (user.status === 'pending') alert('Your account is awaiting admin approval.');
+        else {
+          currentUser = user;
+          sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+          checkAuth();
+        }
+      } else {
+        alert(`Setting up profile for ${provider}. All details are required.`);
+        
+        const firstName = prompt("Enter First Name (Required):");
+        if (!firstName || !firstName.trim()) return alert("Registration failed: First Name is required.");
+
+        const lastName = prompt("Enter Last Name (Required):");
+        if (!lastName || !lastName.trim()) return alert("Registration failed: Last Name is required.");
+
+        const phone = prompt("Enter Phone Number (Required):");
+        if (!phone || !phone.trim()) return alert("Registration failed: Phone Number is required.");
+
+        const dob = prompt("Enter Date of Birth (YYYY-MM-DD) (Required):");
+        if (!dob || !dob.trim()) return alert("Registration failed: Date of Birth is required.");
+
+        const location = prompt("Enter Location (City, Country) (Required):");
+        if (!location || !location.trim()) return alert("Registration failed: Location is required.");
+
+        const address = prompt("Enter Delivery Address (Required):");
+        if (!address || !address.trim()) return alert("Registration failed: Delivery Address is required.");
+
+        const newUser = {
+          id: Date.now(),
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          username: email.trim(),
+          email: email.trim(),
+          password: "sso-login-protected",
+          phone: phone.trim(),
+          dob: dob.trim(),
+          location: location.trim(),
+          address: address.trim(),
+          role: "user",
+          status: "approved"
+        };
+
+        users.push(newUser);
+        localStorage.setItem('users', JSON.stringify(users));
+        currentUser = newUser;
+        sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+        alert(`Account created successfully with ${provider}!`);
+        checkAuth();
+      }
+    };
+
+    document.getElementById('registerForm').onsubmit = (e) => {
+      e.preventDefault();
+      
+      const firstName = document.getElementById('regFirstName').value.trim();
+      const lastName = document.getElementById('regLastName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+      const dob = document.getElementById('regDob').value.trim();
+      const location = document.getElementById('regLocation').value.trim();
+      const address = document.getElementById('regAddress').value.trim();
+      const password = document.getElementById('regPassword').value.trim();
+
+      const missingFields = [];
+      if (!firstName) missingFields.push("First Name");
+      if (!lastName) missingFields.push("Last Name");
+      if (!email) missingFields.push("Email / Username");
+      if (!phone) missingFields.push("Phone Number");
+      if (!dob) missingFields.push("Date of Birth");
+      if (!location) missingFields.push("Location");
+      if (!address) missingFields.push("Delivery Address");
+      if (!password) missingFields.push("Account Password");
+
+      if (missingFields.length > 0) {
+        document.getElementById('registerStatus').innerHTML = `
+          <div class="status-msg error">
+            <strong>Registration blocked:</strong> Please fill out all required fields:<br/>
+            <span style="font-size:0.8rem;">Missing: ${missingFields.join(', ')}</span>
+          </div>`;
+        return;
+      }
+
+      if (users.some(x => x.username === email || x.email === email)) {
+        return document.getElementById('registerStatus').innerHTML = `<div class="status-msg error">An account with this email/username already exists.</div>`;
+      }
+
+      const newUser = {
+        id: Date.now(),
+        firstName,
+        lastName,
+        username: email,
+        email,
+        phone,
+        dob,
+        location,
+        address,
+        password,
+        role: 'user',
+        status: 'pending'
+      };
+
+      users.push(newUser);
+      localStorage.setItem('users', JSON.stringify(users));
+      document.getElementById('registerStatus').innerHTML = `<div class="status-msg success">Account requested! Awaiting admin approval.</div>`;
+      document.getElementById('registerForm').reset();
+    };
+
+    document.getElementById('logoutBtn').onclick = () => {
+      currentUser = null;
+      sessionStorage.removeItem('currentUser');
+      checkAuth();
+    };
+
+    toggleAdminViewBtn.onclick = () => {
+      if (adminWorkspace.classList.contains('hidden')) {
+        showAdminWorkspace();
+      } else {
+        showStorefront();
+      }
+    };
+
+    document.getElementById('exitAdminBtn').onclick = showStorefront;
+
+    function showAdminWorkspace() {
+      adminWorkspace.classList.remove('hidden');
+      storefrontView.classList.add('hidden');
+      searchContainer.classList.add('hidden');
+      toggleAdminViewBtn.innerText = "Back to Store";
+      renderAdminDashboard();
+    }
+
+    function showStorefront() {
+      adminWorkspace.classList.add('hidden');
+      storefrontView.classList.remove('hidden');
+      searchContainer.classList.remove('hidden');
+      toggleAdminViewBtn.innerText = "Admin Workspace";
+      renderProducts(activeCategoryFilter);
+    }
+
+    const openAddModal = () => addProductModal.classList.remove('hidden');
+    const closeAddModal = () => {
+      addProductModal.classList.add('hidden');
+      resetImageInputs();
+    };
+
+    const openCatModal = () => manageCategoriesModal.classList.remove('hidden');
+    const closeCatModal = () => manageCategoriesModal.classList.add('hidden');
+
+    document.getElementById('openAddProdModalBtn').onclick = openAddModal;
+    document.getElementById('tabAddProdBtn').onclick = openAddModal;
+    document.getElementById('closeAddProdModalBtn').onclick = closeAddModal;
+
+    document.getElementById('openManageCatModalBtn').onclick = openCatModal;
+    document.getElementById('tabManageCatBtn').onclick = openCatModal;
+    document.getElementById('closeManageCatModalBtn').onclick = closeCatModal;
+
+    document.getElementById('closeOrderDetailsModalBtn').onclick = () => orderDetailsModal.classList.add('hidden');
+    document.getElementById('closeMomoModalBtn').onclick = () => {
+      momoStatusModal.classList.add('hidden');
+    };
+
+    localFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          activeBase64Image = evt.target.result;
+          imagePreview.src = activeBase64Image;
+          imagePreview.classList.remove('hidden');
+          prodImageInput.value = '';
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    prodImageInput.addEventListener('input', (e) => {
+      if (e.target.value.trim() !== '') {
+        activeBase64Image = '';
+        localFileInput.value = '';
+        imagePreview.src = e.target.value;
+        imagePreview.classList.remove('hidden');
+      } else {
+        imagePreview.classList.add('hidden');
+      }
+    });
+
+    function resetImageInputs() {
+      localFileInput.value = '';
+      prodImageInput.value = '';
+      activeBase64Image = '';
+      imagePreview.src = '';
+      imagePreview.classList.add('hidden');
+    }
+
+    document.getElementById('loadTestSampleBtn').onclick = () => {
+      const samples = [
+        { name: "Urban Puffer Jacket", category: "outerwear", price: 145.00, time: "25 min", img: "https://images.unsplash.com/photo-1548883354-7622d03aca27?w=600" },
+        { name: "Satin Evening Dress", category: "dresses", price: 210.00, time: "40 min", img: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=600" },
+        { name: "Streetwear Canvas Cap", category: "accessories", price: 45.00, time: "15 min", img: "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=600" }
+      ];
+      const sample = samples[Math.floor(Math.random() * samples.length)];
+      
+      document.getElementById('prodName').value = sample.name;
+      document.getElementById('prodCategory').value = sample.category;
+      document.getElementById('prodPrice').value = sample.price;
+      document.getElementById('prodTime').value = sample.time;
+      document.getElementById('prodImage').value = sample.img;
+      
+      activeBase64Image = '';
+      localFileInput.value = '';
+      imagePreview.src = sample.img;
+      imagePreview.classList.remove('hidden');
+    };
+
+    document.getElementById('addItemForm').onsubmit = (e) => {
+      e.preventDefault();
+      
+      const finalImage = activeBase64Image || prodImageInput.value.trim();
+      if (!finalImage) return alert('Please select a local image or enter an image URL.');
+
+      const selectedCategory = document.getElementById('prodCategory').value;
+      if (!selectedCategory) return alert('Please select a valid item category.');
+
+      const newItem = {
+        id: Date.now(),
+        name: document.getElementById('prodName').value.trim(),
+        category: selectedCategory,
+        price: parseFloat(document.getElementById('prodPrice').value),
+        deliveryTime: document.getElementById('prodTime').value.trim(),
+        image: finalImage
+      };
+
+      items.push(newItem);
+      localStorage.setItem('items', JSON.stringify(items));
+      alert(`"${newItem.name}" added to [${newItem.category.toUpperCase()}] category!`);
+      document.getElementById('addItemForm').reset();
+      closeAddModal();
+      renderAdminDashboard();
+      renderProducts(activeCategoryFilter);
+    };
+
+    function renderAdminDashboard() {
+      const pendingUsers = users.filter(u => u.status === 'pending').length;
+      const approvedUsers = users.filter(u => u.status === 'approved' && u.role !== 'admin').length;
+      const totalRev = orders.filter(o => o.status !== 'MoMo Pending').reduce((sum, o) => sum + o.total, 0);
+
+      document.getElementById('statPending').innerText = pendingUsers;
+      document.getElementById('statUsers').innerText = approvedUsers;
+      document.getElementById('statRevenue').innerText = `$${totalRev.toFixed(2)}`;
+      document.getElementById('statProducts').innerText = items.length;
+      document.getElementById('productCount').innerText = items.length;
+      document.getElementById('ordersBadgeCount').innerText = orders.length;
+
+      const userTbody = document.getElementById('userTableBody');
+      userTbody.innerHTML = '';
+      users.forEach(u => {
+        if (u.role === 'admin') return;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${u.firstName || ''} ${u.lastName || u.name}</strong></td>
+          <td>${u.email || u.username}</td>
+          <td>${u.phone || 'N/A'}</td>
+          <td>${u.location || 'N/A'}</td>
+          <td><strong style="color:${u.status === 'approved' ? 'green' : u.status === 'pending' ? 'orange' : 'red'}">${u.status}</strong></td>
+          <td>
+            ${u.status === 'pending' ? `
+              <button class="action-btn approve" onclick="updateUserStatus(${u.id}, 'approved')">Approve</button>
+              <button class="action-btn reject" onclick="updateUserStatus(${u.id}, 'rejected')">Reject</button>
+            ` : '-'}
+          </td>
+        `;
+        userTbody.appendChild(tr);
+      });
+
+      const selectedCat = adminCategoryFilter.value;
+      const filteredItems = selectedCat === 'all' ? items : items.filter(i => i.category === selectedCat);
+
+      const inventoryTbody = document.getElementById('inventoryTableBody');
+      inventoryTbody.innerHTML = '';
+      
+      if (filteredItems.length === 0) {
+        inventoryTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:1.5rem;">No products found in category: <strong>${selectedCat}</strong></td></tr>`;
+      } else {
+        filteredItems.forEach(p => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${p.name}</strong></td>
+            <td><span class="cat-badge">${p.category}</span></td>
+            <td>$${p.price.toFixed(2)}</td>
+            <td>${p.deliveryTime}</td>
+            <td><button class="action-btn reject" onclick="deleteProduct(${p.id})">Delete</button></td>
+          `;
+          inventoryTbody.appendChild(tr);
+        });
+      }
+
+      const ordersTbody = document.getElementById('ordersTableBody');
+      ordersTbody.innerHTML = '';
+
+      if (orders.length === 0) {
+        ordersTbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:2rem;">No customer orders placed yet.</td></tr>`;
+      } else {
+        orders.forEach(o => {
+          let statusClass = 'processing';
+          if (o.status === 'Out for Delivery') statusClass = 'delivery';
+          if (o.status === 'Delivered') statusClass = 'delivered';
+          if (o.status === 'MoMo Pending') statusClass = 'momo-pending';
+          if (o.status === 'Payment Successful') statusClass = 'success';
+
+          const isMomoPending = o.status === 'MoMo Pending';
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>#${o.id}</strong></td>
+            <td>${o.customerName}</td>
+            <td>${o.phone}<br/><small style="color:var(--text-muted);">${o.location}</small></td>
+            <td><span class="cat-badge">${o.paymentMethod || 'Credit Card'}</span></td>
+            <td><strong>$${o.total.toFixed(2)}</strong></td>
+            <td><span class="status-badge ${statusClass}">${o.status}</span></td>
+            <td>
+              <button class="action-btn view" onclick="viewOrderDetails(${o.id})">View Items</button>
+              ${isMomoPending ? `
+                <button class="action-btn approve" onclick="confirmMomoPayment(${o.id})" style="margin-right:0.3rem;">Confirm Payment</button>
+              ` : `
+                <button class="action-btn status" onclick="advanceOrderStatus(${o.id})">Advance Status</button>
+              `}
+            </td>
+          `;
+          ordersTbody.appendChild(tr);
+        });
+      }
+    }
+
+    adminCategoryFilter.addEventListener('change', renderAdminDashboard);
+
+    window.confirmMomoPayment = function(orderId) {
+      orders = orders.map(o => {
+        if (o.id === orderId) {
+          o.status = "Payment Successful";
+        }
+        return o;
+      });
+      localStorage.setItem('orders', JSON.stringify(orders));
+      renderAdminDashboard();
+      alert(`Mobile Money payment for Order #${orderId} confirmed successfully! Status updated to Payment Successful.`);
+    };
+
+    window.viewOrderDetails = function(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      document.getElementById('orderDetailsTitle').innerText = `Order #${order.id}`;
+      document.getElementById('orderDetailsCustomer').innerText = `Customer: ${order.customerName}`;
+      document.getElementById('orderDetailsTotal').innerText = `$${order.total.toFixed(2)}`;
+
+      document.getElementById('customerInfoMeta').innerHTML = `
+        <strong>Delivery & Payment Metadata:</strong><br/>
+        💳 <strong>Payment Method:</strong> ${order.paymentMethod || 'Credit Card'}<br/>
+        📞 <strong>Phone:</strong> ${order.phone || 'N/A'}<br/>
+        📍 <strong>Location:</strong> ${order.location || 'N/A'}<br/>
+        🏠 <strong>Address:</strong> ${order.address || 'N/A'}
+      `;
+
+      const listContainer = document.getElementById('orderDetailsItemsList');
+      listContainer.innerHTML = '';
+
+      order.items.forEach(item => {
+        const itemRow = document.createElement('div');
+        itemRow.className = 'ordered-item-row';
+        itemRow.innerHTML = `
+          <div class="ordered-item-info">
+            <img src="${item.image}" class="ordered-item-img" alt="${item.name}" />
+            <div>
+              <strong style="font-size:0.95rem;">${item.name}</strong><br/>
+              <span class="cat-badge" style="font-size:0.7rem; margin-top:0.2rem;">${item.category || 'General'}</span>
+              <small style="color:var(--text-muted); display:block;">$${item.price.toFixed(2)} each</small>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <span style="font-weight:600; font-size:0.9rem;">x${item.qty}</span><br/>
+            <strong style="color:var(--primary); font-size:0.95rem;">$${(item.price * item.qty).toFixed(2)}</strong>
+          </div>
+        `;
+        listContainer.appendChild(itemRow);
+      });
+
+      orderDetailsModal.classList.remove('hidden');
+    };
+
+    window.updateUserStatus = function(id, status) {
+      users = users.map(u => u.id === id ? { ...u, status } : u);
+      localStorage.setItem('users', JSON.stringify(users));
+      renderAdminDashboard();
+    };
+
+    window.deleteProduct = function(id) {
+      items = items.filter(p => p.id !== id);
+      localStorage.setItem('items', JSON.stringify(items));
+      renderAdminDashboard();
+      renderProducts(activeCategoryFilter);
+    };
+
+    window.advanceOrderStatus = function(orderId) {
+      const statuses = ["Payment Successful", "Processing", "Out for Delivery", "Delivered"];
+      orders = orders.map(o => {
+        if (o.id === orderId) {
+          let currentIdx = statuses.indexOf(o.status);
+          if (currentIdx === -1) currentIdx = 0;
+          let nextIdx = currentIdx + 1;
+          if (nextIdx < statuses.length) o.status = statuses[nextIdx];
+        }
+        return o;
+      });
+      localStorage.setItem('orders', JSON.stringify(orders));
+      renderAdminDashboard();
+    };
+
+    document.querySelectorAll('.admin-tab').forEach(tabBtn => {
+      tabBtn.onclick = (e) => {
+        document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        
+        document.getElementById('usersTab').classList.add('hidden');
+        document.getElementById('inventoryTab').classList.add('hidden');
+        document.getElementById('ordersTab').classList.add('hidden');
+
+        document.getElementById(e.target.dataset.tab).classList.remove('hidden');
+      };
+    });
+
+    function renderProducts(filter = 'all', search = '') {
+      activeCategoryFilter = filter;
+      const productGrid = document.getElementById('productGrid');
+      productGrid.innerHTML = '';
+
+      const filtered = items.filter(item => {
+        const matchesCategory = filter === 'all' || item.category === filter;
+        const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase());
+        return matchesCategory && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        productGrid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-muted);">No products found matching category: <strong>${filter}</strong></div>`;
+        return;
+      }
+
+      filtered.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.animationDelay = `${index * 0.05}s`;
+        card.innerHTML = `
+          <div class="card-img" style="background-image: url('${item.image}')">
+            <span class="express-tag">🚀 ${item.deliveryTime}</span>
+            <span class="card-category-tag">${item.category}</span>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${item.name}</h3>
+            <p class="card-desc">Express local boutique fulfillment.</p>
+            <div class="card-footer">
+              <span class="price">$${item.price.toFixed(2)}</span>
+              <button class="add-btn" onclick="addToCart(${item.id})">+ Add to Bag</button>
+            </div>
+          </div>
+        `;
+        productGrid.appendChild(card);
+      });
+    }
+
+    window.addToCart = function(id) {
+      const item = items.find(p => p.id === id);
+      const existing = cart.find(c => c.id === id);
+      if (existing) { existing.qty += 1; } else { cart.push({ ...item, qty: 1 }); }
+      updateCart();
+    };
+
+    function updateCart() {
+      const cartItemsContainer = document.getElementById('cartItems');
+      cartItemsContainer.innerHTML = '';
+      let total = 0, count = 0;
+      cart.forEach(item => {
+        total += item.price * item.qty;
+        count += item.qty;
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        div.innerHTML = `<div><strong>${item.name}</strong><br/><small><span class="cat-badge" style="font-size:0.65rem;">${item.category}</span> $${item.price.toFixed(2)} × ${item.qty}</small></div><span>$${(item.price * item.qty).toFixed(2)}</span>`;
+        cartItemsContainer.appendChild(div);
+      });
+      document.getElementById('cartTotal').innerText = `$${total.toFixed(2)}`;
+      document.getElementById('cartCount').innerText = count;
+    }
+
+    document.getElementById('checkoutBtn').onclick = () => {
+      if (cart.length === 0) return alert('Your cart is empty!');
+
+      // Checkout requires an authenticated customer.
+      const loggedIn = !!currentUser && currentUser.role !== 'admin';
+      if (!loggedIn) {
+        alert('Please log in or register before checkout.');
+        return;
+      }
+
+      // Collect the required delivery/contact information before the order can proceed.
+      const existingName = `${currentUser.firstName || ''} ${currentUser.lastName || currentUser.name || ''}`.trim();
+      const existingContact = currentUser.phone || '';
+      const existingAddress = currentUser.address || currentUser.location || '';
+      const existingEmail = currentUser.email || currentUser.username || '';
+
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay';
+      modal.id = 'sdCheckoutRequiredModal';
+      modal.innerHTML = `
+        <div class="modal-card sd-modal-wide" style="max-width:620px">
+          <div class="modal-header">
+            <h3>Checkout Information</h3>
+            <button class="modal-close" id="sdCheckoutClose">&times;</button>
+          </div>
+          <p class="sd-notice">Please provide all required information before your order can be placed.</p>
+          <form id="sdRequiredCheckoutForm">
+            <div class="form-group">
+              <label>Full Name <span style="color:red">*</span></label>
+              <input id="sdCheckoutFullName" required value="${esc(existingName)}" placeholder="Enter your full name">
+            </div>
+            <div class="form-group">
+              <label>Active Contact <span style="color:red">*</span></label>
+              <input id="sdCheckoutContact" required value="${esc(existingContact)}" placeholder="Enter an active phone/WhatsApp number">
+            </div>
+            <div class="form-group">
+              <label>Delivery Address <span style="color:red">*</span></label>
+              <textarea id="sdCheckoutAddress" required placeholder="Enter your complete delivery address">${esc(existingAddress)}</textarea>
+            </div>
+            <div class="form-group">
+              <label>Email <span style="color:red">*</span></label>
+              <input id="sdCheckoutEmail" type="email" required value="${esc(existingEmail)}" placeholder="Enter your email address">
+            </div>
+            <div class="form-group">
+              <label>Payment Method</label>
+              <select id="sdCheckoutPayment">
+                <option value="Cash on Delivery">Cash on Delivery</option>
+                <option value="Mobile Money">Mobile Money</option>
+                <option value="Credit Card">Credit Card</option>
+              </select>
+            </div>
+            <button class="auth-btn" type="submit">Place Order</button>
+          </form>
+        </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector('#sdCheckoutClose').onclick = () => modal.remove();
+
+      modal.querySelector('#sdRequiredCheckoutForm').onsubmit = (e) => {
+        e.preventDefault();
+
+        const fullName = document.getElementById('sdCheckoutFullName').value.trim();
+        const contact = document.getElementById('sdCheckoutContact').value.trim();
+        const address = document.getElementById('sdCheckoutAddress').value.trim();
+        const email = document.getElementById('sdCheckoutEmail').value.trim();
+        const paymentMethod = document.getElementById('sdCheckoutPayment').value;
+
+        if (!fullName || !contact || !address || !email) {
+          alert('Full Name, Active Contact, Address and Email are all required.');
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          alert('Please enter a valid email address.');
+          return;
+        }
+        if (contact.replace(/\D/g,'').length < 7) {
+          alert('Please provide a valid active contact number.');
+          return;
+        }
+
+        // Keep the supplied checkout information on the customer's account.
+        const nameParts = fullName.split(/\s+/);
+        const idx = users.findIndex(u => u.id === currentUser.id);
+        if (idx >= 0) {
+          users[idx] = {
+            ...users[idx],
+            firstName: nameParts.shift() || '',
+            lastName: nameParts.join(' '),
+            name: fullName,
+            phone: contact,
+            address,
+            email
+          };
+          currentUser = users[idx];
+          localStorage.setItem('users', JSON.stringify(users));
+          sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+        }
+
+        const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+        const newOrder = {
+          id: Math.floor(100000 + Math.random() * 900000),
+          customerName: fullName,
+          email,
+          phone: contact,
+          location: address,
+          address,
+          paymentMethod,
+          items: cart.map(item => ({
+            ...item,
+            productId: item.id,
+            image: item.image || item.img || ''
+          })),
+          total,
+          status: "Order Received",
+          paymentStatus: paymentMethod === "Cash on Delivery" ? "Pending - COD" : "Pending",
+          createdAt: new Date().toISOString(),
+          statusHistory: [{status:"Order Received", at:new Date().toISOString()}],
+          userId: currentUser.id
+        };
+
+        orders.push(newOrder);
+        localStorage.setItem('orders', JSON.stringify(orders));
+
+        // Automatically open the admin WhatsApp conversation with complete order details.
+        // The message includes product IDs and image links where available.
+        const itemLines = newOrder.items.map((item, n) =>
+          `${n+1}. ${item.name} | Product ID: ${item.productId} | Qty: ${item.qty} | Price: $${(item.price * item.qty).toFixed(2)} | Image: ${item.image || 'N/A'}`
+        ).join('\n');
+        const waMessage =
+          `🛍️ *STYLEDROP — NEW ORDER*\\n\\n` +
+          `*Order ID:* #${newOrder.id}\\n` +
+          `*Customer:* ${fullName}\\n` +
+          `*Active Contact:* ${contact}\\n` +
+          `*Email:* ${email}\\n` +
+          `*Address:* ${address}\\n` +
+          `*Payment:* ${paymentMethod}\\n` +
+          `*Total:* $${total.toFixed(2)}\\n\\n` +
+          `*ORDER ITEMS:*\\n${itemLines}\\n\\n` +
+          `*Status:* Order Received`;
+
+        window.open(`https://wa.me/233257053921?text=${encodeURIComponent(waMessage)}`, '_blank');
+
+        cart = [];
+        updateCart();
+        toggleCart(false);
+        modal.remove();
+
+        alert(`Order #${newOrder.id} placed successfully. WhatsApp has been opened with the order details for the admin.`);
+      };
+    };
+
+    function showMomoPendingModal(orderId) {
+      document.getElementById('momoModalSpinnerContainer').style.display = 'block';
+      document.getElementById('momoModalTitle').innerText = "Payment Pending Confirmation";
+      document.getElementById('momoModalDesc').innerHTML = `
+        Transaction initiated to mobile money number <strong>0257053921</strong>.<br/>
+        Please complete the transfer on your device.<br/><br/>
+        <em>Your order is currently awaiting administrator confirmation.</em>
+      `;
+      document.getElementById('closeMomoModalBtn').innerText = "Return to Store";
+      momoStatusModal.classList.remove('hidden');
+
+      // Poll localStorage to check when admin confirms payment
+      const pollInterval = setInterval(() => {
+        const latestOrders = JSON.parse(localStorage.getItem('orders')) || [];
+        const currentOrder = latestOrders.find(o => o.id === orderId);
+        
+        if (currentOrder && currentOrder.status === 'Payment Successful') {
+          clearInterval(pollInterval);
+          // Transition to Payment Successful display view inside modal
+          document.getElementById('momoModalSpinnerContainer').style.display = 'none';
+          document.getElementById('momoModalTitle').innerHTML = "🎉 Payment Successful!";
+          document.getElementById('momoModalDesc').innerHTML = `
+            Your payment for Order <strong>#${orderId}</strong> has been confirmed by the admin!<br/>
+            Thank you for shopping with StyleDrop. Your express delivery is now processing.
+          `;
+          document.getElementById('closeMomoModalBtn').innerText = "View Order / Continue Shopping";
+        }
+      }, 1500);
+    }
+
+    const cartDrawer = document.getElementById('cartDrawer');
+    const overlay = document.getElementById('overlay');
+    document.getElementById('openCartBtn').onclick = () => toggleCart(true);
+    document.getElementById('closeCartBtn').onclick = () => toggleCart(false);
+    overlay.onclick = () => toggleCart(false);
+
+    function toggleCart(open) {
+      cartDrawer.classList.toggle('open', open);
+      if (open) {
+        overlay.style.display = 'block';
+        setTimeout(() => overlay.classList.add('visible'), 10);
+      } else {
+        overlay.classList.remove('visible');
+        setTimeout(() => overlay.style.display = 'none', 300);
+      }
+    }
+
+    document.getElementById('searchInput').addEventListener('input', (e) => renderProducts(activeCategoryFilter, e.target.value));
+
+    renderCategoriesUI();
+    renderProducts();
+  </script>
+
+<script>
+/* ============================================================
+   StyleDrop — Full Commerce Upgrade
+   Extends the existing 16.html without replacing its design.
+   ============================================================ */
+(() => {
+  const WA_NUMBER = "233257053921"; // existing StyleDrop MoMo/WhatsApp number
+  const STATUS_FLOW = ["Order Received","Order Processing","Out for Delivery","Delivered"];
+  const esc = v => String(v ?? "").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+  const read = (k,d=[]) => { try{return JSON.parse(localStorage.getItem(k)) ?? d}catch{return d} };
+  const save = (k,v) => localStorage.setItem(k,JSON.stringify(v));
+
+  let reviews = read("styleDropReviews",[]);
+  let messages = read("styleDropMessages",[]);
+  let wishlist = read("styleDropWishlist",{});
+  let notifications = read("styleDropNotifications",[]);
+
+  const userKey = () => currentUser ? String(currentUser.id) : "guest";
+  const persistExtras = () => {
+    save("styleDropReviews",reviews); save("styleDropMessages",messages);
+    save("styleDropWishlist",wishlist); save("styleDropNotifications",notifications);
+  };
+
+  // Migrate existing records safely.
+  orders = orders.map(o => ({...o,
+    userId:o.userId || (users.find(u=>`${u.firstName||""} ${u.lastName||u.name||""}`.trim()===o.customerName)?.id || null),
+    createdAt:o.createdAt || new Date().toISOString(),
+    statusHistory:o.statusHistory || [{status:o.status || "Order Received",at:o.createdAt||new Date().toISOString()}], paymentStatus:o.paymentStatus || (o.status==="MoMo Pending"?"Pending":"Pending")
+  }));
+  items = items.map(i => ({...i,reviews:i.reviews||[],stock:i.stock==null?100:i.stock}));
+  save("orders",orders); save("items",items);
+
+  // Add user action buttons without changing the existing navbar design.
+  const profileBox=document.querySelector(".user-profile");
+  if(profileBox && !document.getElementById("sdUserActions")){
+    const wrap=document.createElement("div"); wrap.id="sdUserActions"; wrap.className="sd-user-actions";
+    wrap.innerHTML=`
+      <button class="sd-mini-btn" id="sdProfileBtn">👤 Profile</button>
+      <button class="sd-mini-btn" id="sdOrdersBtn">📦 Orders</button>
+      <button class="sd-mini-btn" id="sdWishlistBtn">♡ Wishlist</button>
+      <button class="sd-mini-btn" id="sdMessagesBtn">💬 Inbox <span id="sdMsgBadge"></span></button>
+      <button class="sd-mini-btn" id="sdTrackBtn">🚚 Track</button>`;
+    profileBox.insertBefore(wrap,profileBox.firstChild);
+  }
+
+  // Customer panels.
+  function makeModal(id,title,body){
+    if(document.getElementById(id)) return document.getElementById(id);
+    const d=document.createElement("div"); d.id=id; d.className="modal-overlay hidden";
+    d.innerHTML=`<div class="modal-card sd-modal-wide"><div class="modal-header"><h3>${title}</h3><button class="modal-close" data-close="${id}">&times;</button></div><div id="${id}Body">${body}</div></div>`;
+    document.body.appendChild(d);
+    d.querySelector("[data-close]").onclick=()=>d.classList.add("hidden");
+    return d;
+  }
+  const openModal=(id)=>document.getElementById(id)?.classList.remove("hidden");
+
+  makeModal("sdProfileModal","My StyleDrop Account",`<div id="sdProfileBody"></div>`);
+  makeModal("sdOrdersModal","My Orders",`<div id="sdOrdersBody"></div>`);
+  makeModal("sdWishlistModal","My Wishlist",`<div id="sdWishlistBody"></div>`);
+  makeModal("sdMessagesModal","StyleDrop Inbox",`<div id="sdMessagesBody"></div>`);
+  makeModal("sdTrackModal","Track My Order",`
+    <div class="sd-toolbar"><input id="sdTrackInput" placeholder="Enter Order ID"/><button class="action-btn view" id="sdTrackSearch">Track Order</button></div>
+    <div id="sdTrackBody"></div>`);
+
+  function userOrders(){
+    return orders.filter(o => currentUser && (o.userId===currentUser.id || o.customerName===`${currentUser.firstName||""} ${currentUser.lastName||currentUser.name||""}`.trim()));
+  }
+  function renderProfile(){
+    const b=document.getElementById("sdProfileBody");
+    if(!currentUser){b.innerHTML="<p>Please sign in.</p>";return}
+    b.innerHTML=`<div class="sd-grid">
+      <div class="sd-profile-card"><strong>Name</strong><p>${esc(currentUser.firstName)} ${esc(currentUser.lastName)}</p></div>
+      <div class="sd-profile-card"><strong>Email</strong><p>${esc(currentUser.email||currentUser.username)}</p></div>
+      <div class="sd-profile-card"><strong>Phone</strong><p>${esc(currentUser.phone)}</p></div>
+      <div class="sd-profile-card"><strong>Location</strong><p>${esc(currentUser.location)}</p></div>
+    </div>
+    <form id="sdProfileForm" style="margin-top:1rem">
+      <div class="form-row"><div class="form-group"><label>First Name</label><input id="sdFirst" value="${esc(currentUser.firstName)}" required></div>
+      <div class="form-group"><label>Last Name</label><input id="sdLast" value="${esc(currentUser.lastName)}" required></div></div>
+      <div class="form-row"><div class="form-group"><label>Phone</label><input id="sdPhone" value="${esc(currentUser.phone)}" required></div>
+      <div class="form-group"><label>Location</label><input id="sdLocation" value="${esc(currentUser.location)}" required></div></div>
+      <div class="form-group"><label>Delivery Address</label><textarea id="sdAddress" required>${esc(currentUser.address)}</textarea></div>
+      <div class="form-row"><div class="form-group"><label>New Password (optional)</label><input id="sdPassword" type="password" placeholder="Leave blank to keep current password"></div></div>
+      <button class="auth-btn" type="submit">Save Account Changes</button>
+    </form>`;
+    document.getElementById("sdProfileForm").onsubmit=e=>{
+      e.preventDefault();
+      const idx=users.findIndex(u=>u.id===currentUser.id); if(idx<0)return;
+      users[idx]={...users[idx],firstName:sdFirst.value.trim(),lastName:sdLast.value.trim(),phone:sdPhone.value.trim(),location:sdLocation.value.trim(),address:sdAddress.value.trim()};
+      if(sdPassword.value.trim()) users[idx].password=sdPassword.value.trim();
+      currentUser=users[idx]; save("users",users); sessionStorage.setItem("currentUser",JSON.stringify(currentUser));
+      document.getElementById("userBadge").innerText=`${currentUser.firstName} (${currentUser.role})`; renderProfile(); alert("Account updated successfully.");
+    };
+  }
+
+  function statusSteps(order){
+    const flow=["Order Received","Order Processing","Out for Delivery","Delivered"];
+    if(order.status==="MoMo Pending") return ["Payment Pending","Processing","Out for Delivery","Delivered"];
+    if(order.status==="Payment Successful") return ["Payment Successful","Order Processing","Out for Delivery","Delivered"];
+    return flow;
+  }
+  function renderTimeline(order){
+    const flow=statusSteps(order);
+    const idx=Math.max(0,flow.indexOf(order.status));
+    return `<div class="sd-status-line">${flow.map((x,i)=>`<span class="sd-step ${i<idx?'done':''} ${i===idx?'current':''}">${i<idx?'✓ ':''}${esc(x)}</span>`).join("<span>→</span>")}</div>`;
+  }
+  function renderOrderCard(o,admin=false){
+    return `<div class="sd-order-card">
+      <h4>Order #${o.id}</h4>
+      <p><strong>${esc(o.customerName)}</strong> · ${new Date(o.createdAt).toLocaleString()}</p>
+      <p>Payment: <strong>${esc(o.paymentMethod)}</strong> · Total: <strong>$${Number(o.total).toFixed(2)}</strong></p>
+      <p>Status: <strong>${esc(o.status)}</strong></p>${renderTimeline(o)}
+      <div class="sd-product-extra">
+        <button class="action-btn view" onclick="window.sdViewOrder(${o.id})">View Details</button>
+        ${admin?`<button class="action-btn status" onclick="window.sdAdvanceOrder(${o.id})">Update Status</button>`:""}
+        <button class="action-btn" onclick="window.sdWhatsAppOrder(${o.id})">💬 WhatsApp</button>
+      </div>
+    </div>`;
+  }
+  window.sdViewOrder=id=>{
+    const o=orders.find(x=>x.id===id); if(!o)return;
+    document.getElementById("sdOrdersBody").innerHTML=renderOrderCard(o)+
+      `<div class="sd-profile-card"><strong>Delivery</strong><p>${esc(o.address)}<br>${esc(o.location)}<br>${esc(o.phone)}</p>
+      <strong>Items</strong>${o.items.map(i=>`<p>${esc(i.name)} × ${i.qty} — $${(i.price*i.qty).toFixed(2)}</p>`).join("")}</div>`;
+    openModal("sdOrdersModal");
+  };
+  window.sdAdvanceOrder=id=>{
+    const o=orders.find(x=>x.id===id); if(!o)return;
+    const flow=["Order Received","Order Processing","Out for Delivery","Delivered"];
+    let i=flow.indexOf(o.status); if(i<0)i=0; if(i<flow.length-1)o.status=flow[i+1];
+    o.statusHistory=o.statusHistory||[]; o.statusHistory.push({status:o.status,at:new Date().toISOString()});
+    save("orders",orders); addNotification(o.userId,`Order #${o.id} updated to ${o.status}.`);
+    if(typeof renderAdminDashboard==="function")renderAdminDashboard();
+    renderCustomerOrders(); alert(`Order #${id} is now ${o.status}.`);
+  };
+  window.sdWhatsAppOrder=id=>{
+    const o=orders.find(x=>x.id===id); if(!o)return;
+    const msg=`🛍️ StyleDrop — NEW ORDER NOTIFICATION%0A%0AOrder #${o.id}%0A%0ACustomer: ${encodeURIComponent(o.customerName)}%0APhone: ${encodeURIComponent(o.phone||"N/A")}%0ALocation: ${encodeURIComponent(o.location||"N/A")}%0AAddress: ${encodeURIComponent(o.address||"N/A")}%0APayment: ${encodeURIComponent(o.paymentMethod||"N/A")}%0AStatus: ${encodeURIComponent(o.status)}%0ATotal: $${Number(o.total).toFixed(2)}%0A%0AItems:%0A${encodeURIComponent(o.items.map(i=>`${i.name} x${i.qty} - $${(i.price*i.qty).toFixed(2)}`).join("\n"))}`;
+    window.open(`https://wa.me/${WA_NUMBER}?text=${msg}`,"_blank");
+  };
+
+  function renderCustomerOrders(){
+    const mine=userOrders();
+    document.getElementById("sdOrdersBody").innerHTML=mine.length?mine.slice().reverse().map(o=>renderOrderCard(o)).join(""):`<div class="sd-notice">You have no orders yet.</div>`;
+  }
+  function renderWishlist(){
+    const ids=wishlist[userKey()]||[];
+    const ps=items.filter(i=>ids.includes(i.id));
+    document.getElementById("sdWishlistBody").innerHTML=ps.length?`<div class="sd-grid">${ps.map(i=>`<div class="sd-order-card"><img src="${esc(i.image)}" style="width:100%;height:180px;object-fit:cover;border-radius:8px"><h4>${esc(i.name)}</h4><p>$${i.price.toFixed(2)}</p><button class="action-btn add-prod" onclick="addToCart(${i.id});document.getElementById('sdWishlistModal').classList.add('hidden')">Add to Bag</button></div>`).join("")}</div>`:`<div class="sd-notice">Your wishlist is empty.</div>`;
+  }
+  function addNotification(uid,text){
+    if(!uid)return; notifications.push({id:Date.now()+Math.random(),userId:uid,text,read:false,at:new Date().toISOString()}); persistExtras();
+  }
+  function renderMessages(){
+    const mine=messages.filter(m=>m.userId===currentUser?.id);
+    const notices=notifications.filter(n=>n.userId===currentUser?.id);
+    document.getElementById("sdMessagesBody").innerHTML=
+      `<h4>Notifications</h4>${notices.length?notices.slice().reverse().map(n=>`<div class="sd-notice ${n.read?'':'unread'}">${esc(n.text)}<small style="display:block;color:#777">${new Date(n.at).toLocaleString()}</small></div>`).join(""):`<div class="sd-notice">No notifications.</div>`}
+      <h4 style="margin-top:1rem">Messages</h4>${mine.length?mine.slice().reverse().map(m=>`<div class="sd-message-card"><h4>${esc(m.subject||"StyleDrop")}</h4><p>${esc(m.body)}</p><small>${new Date(m.at).toLocaleString()}</small></div>`).join(""):`<div class="sd-notice">No messages.</div>`}`;
+    notifications.filter(n=>n.userId===currentUser?.id).forEach(n=>n.read=true); persistExtras();
+  }
+  function trackOrder(){
+    const id=Number(document.getElementById("sdTrackInput").value);
+    const o=userOrders().find(x=>x.id===id);
+    document.getElementById("sdTrackBody").innerHTML=o?renderOrderCard(o)+`<div class="sd-profile-card"><strong>Delivery Address</strong><p>${esc(o.address)}</p></div>`:`<div class="sd-notice">Order not found in your account.</div>`;
+  }
+  document.getElementById("sdProfileBtn").onclick=()=>{renderProfile();openModal("sdProfileModal")};
+  document.getElementById("sdOrdersBtn").onclick=()=>{renderCustomerOrders();openModal("sdOrdersModal")};
+  document.getElementById("sdWishlistBtn").onclick=()=>{renderWishlist();openModal("sdWishlistModal")};
+  document.getElementById("sdMessagesBtn").onclick=()=>{renderMessages();openModal("sdMessagesModal")};
+  document.getElementById("sdTrackBtn").onclick=()=>openModal("sdTrackModal");
+  document.getElementById("sdTrackSearch").onclick=trackOrder;
+
+  // Enhanced product rendering: details, ratings, wishlist.
+  const originalRenderProducts=window.renderProducts;
+  window.renderProducts=function(filter="all",search=""){
+    activeCategoryFilter=filter;
+    const grid=document.getElementById("productGrid"); if(!grid)return;
+    const filtered=items.filter(i=>(filter==="all"||i.category===filter)&&i.name.toLowerCase().includes(search.toLowerCase()));
+    grid.innerHTML="";
+    if(!filtered.length){grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--text-muted)">No products found.</div>`;return}
+    filtered.forEach((item,index)=>{
+      const rev=reviews.filter(r=>r.productId===item.id);
+      const avg=rev.length?(rev.reduce((a,r)=>a+r.rating,0)/rev.length).toFixed(1):"New";
+      const wished=(wishlist[userKey()]||[]).includes(item.id);
+      const card=document.createElement("div"); card.className="card"; card.style.animationDelay=`${index*.05}s`;
+      card.innerHTML=`<div class="card-img" style="background-image:url('${item.image}')"><span class="express-tag">🚀 ${esc(item.deliveryTime)}</span><span class="card-category-tag">${esc(item.category)}</span></div>
+      <div class="card-body"><h3 class="card-title">${esc(item.name)}</h3><div class="rating-line">⭐ ${avg} ${rev.length?`(${rev.length})`:""}</div>
+      <p class="card-price">$${Number(item.price).toFixed(2)}</p><div class="sd-product-extra">
+      <button class="action-btn add-prod" onclick="addToCart(${item.id})">Add to Bag</button><button class="sd-wish ${wished?'active':''}" onclick="window.sdToggleWish(${item.id})">${wished?'♥':'♡'}</button>
+      <button class="sd-mini-btn" onclick="window.sdProductDetails(${item.id})">Details</button></div></div>`;
+      grid.appendChild(card);
+    });
+  };
+  window.sdToggleWish=id=>{const k=userKey();wishlist[k]=wishlist[k]||[]; const i=wishlist[k].indexOf(id); if(i>=0)wishlist[k].splice(i,1);else wishlist[k].push(id);persistExtras();renderProducts(activeCategoryFilter,document.getElementById("searchInput")?.value||"");};
+  makeModal("sdProductModal","Product Details",`<div id="sdProductBody"></div>`);
+  window.sdProductDetails=id=>{
+    const p=items.find(i=>i.id===id);if(!p)return;
+    const rev=reviews.filter(r=>r.productId===id);
+    document.getElementById("sdProductBody").innerHTML=`<img src="${esc(p.image)}" style="width:100%;max-height:360px;object-fit:cover;border-radius:10px"><h3>${esc(p.name)}</h3><p>${esc(p.category)} · Delivery ${esc(p.deliveryTime)} · Stock ${p.stock}</p><h3>$${p.price.toFixed(2)}</h3>
+    <button class="auth-btn" onclick="addToCart(${p.id});document.getElementById('sdProductModal').classList.add('hidden')">Add to Bag</button>
+    <hr><h4>Customer Reviews</h4>${rev.length?rev.map(r=>`<div class="sd-review-card"><div class="sd-review-stars">${"★".repeat(r.rating)}${"☆".repeat(5-r.rating)}</div><strong>${esc(r.name)}</strong><p>${esc(r.comment)}</p></div>`).join(""):`<p>No reviews yet.</p>`}
+    ${currentUser&&currentUser.role==="user"?`<form id="sdReviewForm" style="margin-top:1rem"><label>Rating</label><select id="sdRating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><textarea id="sdComment" placeholder="Write your review" required></textarea><button class="action-btn add-prod" type="submit">Submit Review</button></form>`:""}`;
+    const f=document.getElementById("sdReviewForm");if(f)f.onsubmit=e=>{e.preventDefault();reviews.push({id:Date.now(),productId:id,userId:currentUser.id,name:`${currentUser.firstName} ${currentUser.lastName}`,rating:Number(sdRating.value),comment:sdComment.value.trim(),at:new Date().toISOString(),status:"published"});persistExtras();sdProductDetails(id);alert("Review submitted.");};
+    openModal("sdProductModal");
+  };
+
+  // Admin upgrade panels.
+  const adminTabs=document.querySelector(".admin-tabs");
+  if(adminTabs&&!document.getElementById("sdAdminTabs")){
+    const bar=document.createElement("div");bar.id="sdAdminTabs";bar.className="admin-tabs";
+    bar.innerHTML=`<button class="admin-tab" data-sdtab="sdAnalytics">📊 Analytics</button><button class="admin-tab" data-sdtab="sdReviews">⭐ Reviews</button><button class="admin-tab" data-sdtab="sdMessagesAdmin">💬 Messages</button>`;
+    adminTabs.parentNode.insertBefore(bar,adminTabs.nextSibling);
+  }
+  const adminWorkspaceEl=document.getElementById("adminWorkspace");
+  function addAdminPanel(id,title,body){
+    if(document.getElementById(id))return;
+    const d=document.createElement("div");d.id=id;d.className="admin-card-section hidden";d.style.marginTop="1rem";d.innerHTML=`<h3>${title}</h3>${body}`;adminWorkspaceEl.appendChild(d);
+  }
+  addAdminPanel("sdAnalytics","Store Analytics",`<div class="sd-grid" id="sdAnalyticsGrid"></div>`);
+  addAdminPanel("sdReviews","Customer Reviews",`<div class="sd-toolbar"><select id="sdReviewFilter"><option value="all">All Reviews</option><option value="published">Published</option></select></div><div id="sdAdminReviews"></div>`);
+  addAdminPanel("sdMessagesAdmin","Customer Messaging",`<div class="form-group"><label>Customer</label><select id="sdMsgUser"></select></div><div class="form-group"><label>Subject</label><input id="sdMsgSubject" placeholder="Order update"></div><div class="form-group"><label>Message</label><textarea id="sdMsgBody" placeholder="Write a message"></textarea></div><button class="action-btn add-prod" id="sdSendMsg">Send Message</button><div id="sdAdminMessageLog" style="margin-top:1rem"></div>`);
+
+  function renderAnalytics(){
+    const revenue=orders.filter(o=>o.status!=="MoMo Pending").reduce((a,o)=>a+Number(o.total),0);
+    const delivered=orders.filter(o=>o.status==="Delivered").length;
+    const pending=orders.filter(o=>!["Delivered"].includes(o.status)).length;
+    document.getElementById("sdAnalyticsGrid").innerHTML=`<div class="stat-card"><h4>Total Orders</h4><div class="value">${orders.length}</div></div><div class="stat-card"><h4>Revenue</h4><div class="value">$${revenue.toFixed(2)}</div></div><div class="stat-card"><h4>Delivered</h4><div class="value">${delivered}</div></div><div class="stat-card"><h4>Active Orders</h4><div class="value">${pending}</div></div><div class="stat-card"><h4>Customers</h4><div class="value">${users.filter(u=>u.role==="user").length}</div></div><div class="stat-card"><h4>Reviews</h4><div class="value">${reviews.length}</div></div>`;
+  }
+  function renderAdminReviews(){
+    const el=document.getElementById("sdAdminReviews");
+    el.innerHTML=reviews.length?reviews.slice().reverse().map(r=>{const p=items.find(i=>i.id===r.productId);return `<div class="sd-review-card"><strong>${esc(p?.name||"Product #"+r.productId)}</strong><div class="sd-review-stars">${"★".repeat(r.rating)}${"☆".repeat(5-r.rating)}</div><strong>${esc(r.name)}</strong><p>${esc(r.comment)}</p><button class="action-btn reject" onclick="window.sdDeleteReview(${r.id})">Delete</button></div>`}).join(""):`<div class="sd-notice">No reviews yet.</div>`;
+  }
+  window.sdDeleteReview=id=>{reviews=reviews.filter(r=>r.id!==id);persistExtras();renderAdminReviews();};
+  function renderAdminMessages(){
+    const sel=document.getElementById("sdMsgUser");sel.innerHTML=users.filter(u=>u.role==="user").map(u=>`<option value="${u.id}">${esc(u.firstName)} ${esc(u.lastName)} — ${esc(u.email||u.username)}</option>`).join("");
+    document.getElementById("sdAdminMessageLog").innerHTML=messages.slice().reverse().slice(0,20).map(m=>`<div class="sd-message-card"><strong>${esc(m.subject)}</strong><p>${esc(m.body)}</p><small>To user #${m.userId} · ${new Date(m.at).toLocaleString()}</small></div>`).join("");
+  }
+  document.getElementById("sdSendMsg").onclick=()=>{
+    const uid=Number(document.getElementById("sdMsgUser").value);if(!uid)return;
+    messages.push({id:Date.now(),userId:uid,subject:document.getElementById("sdMsgSubject").value.trim()||"StyleDrop Message",body:document.getElementById("sdMsgBody").value.trim(),at:new Date().toISOString(),from:"admin"});
+    addNotification(uid,"You have a new message from StyleDrop.");persistExtras();renderAdminMessages();document.getElementById("sdMsgBody").value="";alert("Message sent.");
+  };
+
+  // Add stronger user management controls to the existing Users table.
+  const originalAdmin=window.renderAdminDashboard;
+  window.renderAdminDashboard=function(){
+    originalAdmin();
+    const tbody=document.getElementById("userTableBody");if(!tbody)return;
+    tbody.querySelectorAll("tr").forEach(tr=>{
+      const email=tr.children[1]?.innerText;const u=users.find(x=>(x.email||x.username)===email);
+      if(!u)return;
+      const a=tr.lastElementChild;
+      a.innerHTML+=` <button class="action-btn view" onclick="window.sdViewUser(${u.id})">View</button>
+      <button class="action-btn ${u.status==="suspended"?"approve":"status"}" onclick="window.sdToggleSuspend(${u.id})">${u.status==="suspended"?"Unsuspend":"Suspend"}</button>
+      <button class="action-btn reject" onclick="window.sdToggleBan(${u.id})">${u.status==="banned"?"Unban":"Ban"}</button>
+      <button class="action-btn reject" onclick="window.sdDeleteUser(${u.id})">Delete</button>`;
+    });
+    renderAnalytics();renderAdminReviews();renderAdminMessages();
+  };
+  makeModal("sdUserModal","Customer Profile",`<div id="sdUserBody"></div>`);
+  window.sdViewUser=id=>{const u=users.find(x=>x.id===id);if(!u)return;document.getElementById("sdUserBody").innerHTML=`<div class="sd-grid"><div><strong>Name</strong><p>${esc(u.firstName)} ${esc(u.lastName)}</p></div><div><strong>Email</strong><p>${esc(u.email||u.username)}</p></div><div><strong>Phone</strong><p>${esc(u.phone)}</p></div><div><strong>Status</strong><p>${esc(u.status)}</p></div><div><strong>Location</strong><p>${esc(u.location)}</p></div><div><strong>Address</strong><p>${esc(u.address)}</p></div></div>`;openModal("sdUserModal");};
+  function syncUser(id,status){const i=users.findIndex(u=>u.id===id);if(i<0)return;users[i].status=status;save("users",users);if(currentUser?.id===id){currentUser=users[i];sessionStorage.setItem("currentUser",JSON.stringify(currentUser));}renderAdminDashboard();}
+  window.sdToggleSuspend=id=>{const u=users.find(x=>x.id===id);syncUser(id,u.status==="suspended"?"approved":"suspended");};
+  window.sdToggleBan=id=>{const u=users.find(x=>x.id===id);syncUser(id,u.status==="banned"?"approved":"banned");};
+  window.sdDeleteUser=id=>{if(!confirm("Delete this customer account permanently?"))return;users=users.filter(u=>u.id!==id);save("users",users);renderAdminDashboard();};
+
+  // Block suspended/banned users at login while preserving existing auth flow.
+  const oldLogin=document.getElementById("loginForm").onsubmit;
+  document.getElementById("loginForm").onsubmit=function(e){
+    e.preventDefault();const u=document.getElementById("loginUsername").value.trim(),p=document.getElementById("loginPassword").value.trim();
+    const user=users.find(x=>(x.username===u||x.email===u)&&x.password===p);
+    if(user?.status==="suspended")return document.getElementById("loginStatus").innerHTML='<div class="status-msg warning">Your account is suspended. Please contact StyleDrop support.</div>';
+    if(user?.status==="banned")return document.getElementById("loginStatus").innerHTML='<div class="status-msg error">Your account has been banned and cannot sign in.</div>';
+    return oldLogin.call(this,e);
+  };
+
+  // StyleDrop integration configuration. Keep secrets out of this HTML file.
+const STYLEDROP_CONFIG = window.STYLEDROP_CONFIG || {
+  adminWhatsApp: WA_NUMBER,
+  whatsappApiEndpoint: "",
+  googleClientId: GOOGLE_CLIENT_ID
+};
+window.STYLEDROP_CONFIG = STYLEDROP_CONFIG;
+window.sdGetOrder = id => orders.find(o => Number(o.id) === Number(id));
+window.sdBuildWhatsAppText = id => {
+  const o = window.sdGetOrder(id);
+  if (!o) return "";
+  const lines = [
+    "🛍️ StyleDrop — New Order",
+    `Order ID: #${o.id}`,
+    `Customer: ${o.customerName}`,
+    `Phone: ${o.phone || "N/A"}`,
+    `Location: ${o.location || "N/A"}`,
+    `Address: ${o.address || "N/A"}`,
+    `Payment: ${o.paymentMethod || "N/A"}`,
+    `Payment Status: ${o.paymentStatus || "Pending"}`,
+    `Status: ${o.status || "Order Received"}`,
+    `Total: $${Number(o.total || 0).toFixed(2)}`,
+    "",
+    "Items:",
+    ...(o.items || []).map(i => `• ${i.name} × ${i.qty} — $${(Number(i.price)*Number(i.qty)).toFixed(2)}`)
+  ];
+  return lines.join("\n");
+};
+window.sdWhatsAppOrder = async id => {
+  const msg = window.sdBuildWhatsAppText(id);
+  if (!msg) return;
+  // If a secure server endpoint is configured, let the server send it directly.
+  if (STYLEDROP_CONFIG.whatsappApiEndpoint) {
+    try {
+      const r = await fetch(STYLEDROP_CONFIG.whatsappApiEndpoint, {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({order: window.sdGetOrder(id), message: msg})
+      });
+      if (r.ok) return;
+    } catch (e) { console.warn("WhatsApp API unavailable; opening WhatsApp instead.", e); }
+  }
+  // Static-host fallback: open the admin chat with the order pre-filled.
+  window.open(`https://wa.me/${STYLEDROP_CONFIG.adminWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+};
+// Enhanced checkout: user identity, stock, timestamps and WhatsApp.
+  const checkout=document.getElementById("checkoutBtn");
+  checkout.onclick=function(){
+    if(!currentUser)return alert("Please sign in before checkout.");
+    if(!cart.length)return alert("Your cart is empty!");
+    for(const c of cart){const p=items.find(i=>i.id===c.id);if(p&&c.qty>p.stock)return alert(`${p.name} has only ${p.stock} available.`);}
+    const pay=document.querySelector('input[name="paymentMethod"]:checked')?.value||"Credit Card";
+    const total=cart.reduce((sum,i)=>sum+i.price*i.qty,0);
+    const orderId=Math.floor(100000+Math.random()*900000);
+    const now=new Date().toISOString();
+    const o={id:orderId,userId:currentUser.id,customerName:`${currentUser.firstName||""} ${currentUser.lastName||currentUser.name||""}`.trim(),phone:currentUser.phone||"Not provided",location:currentUser.location||"",address:currentUser.address||"",paymentMethod:pay,items:cart.map(i=>({...i})),total,status:"Order Received",paymentStatus:pay==="Mobile Money"?"Pending":"Pending",createdAt:now,statusHistory:[{status:"Order Received",at:now}]};
+    orders.push(o);cart=[];
+    items=items.map(p=>{const c=o.items.find(x=>x.id===p.id);return c?{...p,stock:Math.max(0,(p.stock||0)-c.qty)}:p});
+    save("orders",orders);save("items",items);updateCart();toggleCart(false);
+    addNotification(currentUser.id,`Order #${orderId} was placed successfully. Status: ${o.status}.`);
+    alert(`Order #${orderId} placed successfully. Your order details are being prepared for the StyleDrop admin.`);
+    // The checkout click opens a pre-filled WhatsApp message addressed to the configured admin number.
+    // A browser cannot silently transmit a WhatsApp message; the customer must press Send in WhatsApp.
+    window.sdWhatsAppOrder(orderId);
+    if(pay==="Mobile Money")showMomoPendingModal(orderId);
+    renderProducts();
+    if(currentUser.role==="admin")renderAdminDashboard();
+  };
+
+  // Admin custom tab routing.
+  document.querySelectorAll("[data-sdtab]").forEach(btn=>btn.onclick=()=>{
+    document.querySelectorAll(".admin-tabs .admin-tab").forEach(b=>b.classList.remove("active"));btn.classList.add("active");
+    ["usersTab","inventoryTab","ordersTab","sdAnalytics","sdReviews","sdMessagesAdmin"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
+    document.getElementById(btn.dataset.sdtab).classList.remove("hidden");
+    if(btn.dataset.sdtab==="sdAnalytics")renderAnalytics();
+    if(btn.dataset.sdtab==="sdReviews")renderAdminReviews();
+    if(btn.dataset.sdtab==="sdMessagesAdmin")renderAdminMessages();
+  });
+
+  // Make existing admin order controls include WhatsApp + tracking.
+  const orderObserver=new MutationObserver(()=>{
+    document.querySelectorAll("#ordersTableBody tr").forEach(tr=>{
+      const id=Number((tr.children[0]?.innerText||"").replace("#",""));if(!id)return;
+      const a=tr.lastElementChild;if(a&&!a.querySelector(".sd-wa-order")){a.insertAdjacentHTML("beforeend",` <button class="action-btn view sd-wa-order" onclick="window.sdWhatsAppOrder(${id})">💬 WhatsApp</button>`);}
+    });
+  });
+  const ot=document.getElementById("ordersTableBody");if(ot)orderObserver.observe(ot,{childList:true,subtree:true});
+
+  // Fix admin status update to use notifications/history.
+  const origAdvance=window.advanceOrderStatus;
+  window.advanceOrderStatus=function(id){
+    const before=orders.find(o=>o.id===id)?.status;
+    origAdvance(id);
+    const after=orders.find(o=>o.id===id);
+    if(after&&after.status!==before){after.statusHistory=after.statusHistory||[];after.statusHistory.push({status:after.status,at:new Date().toISOString()});save("orders",orders);addNotification(after.userId,`Order #${id} is now ${after.status}.`);}
+  };
+  const origConfirm=window.confirmMomoPayment;
+  window.confirmMomoPayment=function(id){origConfirm(id);const o=orders.find(x=>x.id===id);if(o){o.userId=o.userId||null;o.statusHistory=o.statusHistory||[];o.statusHistory.push({status:o.status,at:new Date().toISOString()});save("orders",orders);addNotification(o.userId,`Payment for Order #${id} has been confirmed.`);}};
+
+  // Initial refresh.
+  setTimeout(()=>{try{renderProducts(activeCategoryFilter,document.getElementById("searchInput")?.value||"")}catch{};try{renderAdminDashboard()}catch{}},50);
+})();
+</script>
+
+<script src="styledrop_security_enhancements.js"></script>
+</body>
+</html  // Enhanced checkout: authenticated user + mandatory customer details.
+  const checkout=document.getElementById("checkoutBtn");
+  checkout.onclick=function(){
+    if(!currentUser || currentUser.role==="admin") return alert("Please sign in as a customer before checkout.");
+    if(!cart.length) return alert("Your cart is empty!");
+    for(const c of cart){
+      const p=items.find(i=>i.id===c.id);
+      if(p&&c.qty>p.stock)return alert(`${p.name} has only ${p.stock} available.`);
+    }
+
+    const esc2 = v => String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+    const name = `${currentUser.firstName||""} ${currentUser.lastName||currentUser.name||""}`.trim();
+    const contact = currentUser.phone||"";
+    const address = currentUser.address||currentUser.location||"";
+    const email = currentUser.email||"";
+
+    const modal=document.createElement("div");
+    modal.className="modal-overlay";
+    modal.id="sdMandatoryCheckoutModal";
+    modal.innerHTML=`
+      <div class="modal-card sd-modal-wide" style="max-width:620px">
+        <div class="modal-header"><h3>Checkout Information</h3><button class="modal-close" id="sdCloseMandatory">&times;</button></div>
+        <p class="sd-notice">All fields marked * are required before your order can be placed.</p>
+        <form id="sdMandatoryCheckoutForm">
+          <div class="form-group"><label>Full Name <span style="color:red">*</span></label>
+            <input id="sdFullName" required value="${esc2(name)}" placeholder="Enter your full name"></div>
+          <div class="form-group"><label>Active Contact <span style="color:red">*</span></label>
+            <input id="sdContact" required value="${esc2(contact)}" placeholder="Enter an active phone/WhatsApp number"></div>
+          <div class="form-group"><label>Delivery Address <span style="color:red">*</span></label>
+            <textarea id="sdAddress" required placeholder="Enter your complete delivery address">${esc2(address)}</textarea></div>
+          <div class="form-group"><label>Email <span style="color:red">*</span></label>
+            <input id="sdEmail" type="email" required value="${esc2(email)}" placeholder="Enter your email address"></div>
+          <div class="form-group"><label>Payment Method</label>
+            <select id="sdPayment"><option value="Cash on Delivery">Cash on Delivery</option><option value="Mobile Money">Mobile Money</option><option value="Credit Card">Credit Card</option></select></div>
+          <button class="auth-btn" type="submit">Place Order</button>
+        </form>
+      </div>`;
+    document.body.appendChild(modal);
+    document.getElementById("sdCloseMandatory").onclick=()=>modal.remove();
+
+    document.getElementById("sdMandatoryCheckoutForm").onsubmit=function(e){
+      e.preventDefault();
+      const fullName=document.getElementById("sdFullName").value.trim();
+      const phone=document.getElementById("sdContact").value.trim();
+      const address=document.getElementById("sdAddress").value.trim();
+      const email=document.getElementById("sdEmail").value.trim();
+      const pay=document.getElementById("sdPayment").value;
+
+      if(!fullName || !phone || !address || !email){
+        alert("Full Name, Active Contact, Delivery Address and Email are required. Please complete all four fields.");
+        return false;
+      }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+        alert("Please enter a valid email address.");
+        document.getElementById("sdEmail").focus(); return false;
+      }
+      if(phone.replace(/\D/g,"").length<7){
+        alert("Please provide a valid active contact number.");
+        document.getElementById("sdContact").focus(); return false;
+      }
+
+      const total=cart.reduce((sum,i)=>sum+i.price*i.qty,0);
+      const orderId=Math.floor(100000+Math.random()*900000);
+      const now=new Date().toISOString();
+      const o={
+        id:orderId,userId:currentUser.id,customerName:fullName,phone,email,address,location:address,
+        paymentMethod:pay,items:cart.map(i=>({...i,productId:i.id,image:i.image||i.img||"N/A"})),
+        total,status:"Order Received",paymentStatus:pay==="Cash on Delivery"?"Pending - COD":"Pending",
+        createdAt:now,statusHistory:[{status:"Order Received",at:now}]
+      };
+
+      // Persist the customer details and order only after all validation succeeds.
+      currentUser={...currentUser,name:fullName,email,phone,address};
+      const uidx=users.findIndex(u=>u.id===currentUser.id);
+      if(uidx>=0){users[uidx]={...users[uidx],name:fullName,email,phone,address};save("users",users);}
+      try{sessionStorage.setItem("currentUser",JSON.stringify(currentUser));}catch{}
+      orders.push(o);
+      cart=[];
+      items=items.map(p=>{const c=o.items.find(x=>x.id===p.id);return c?{...p,stock:Math.max(0,(p.stock||0)-c.qty)}:p});
+      save("orders",orders);save("items",items);updateCart();toggleCart(false);modal.remove();
+      addNotification(currentUser.id,`Order #${orderId} was placed successfully. Status: ${o.status}.`);
+
+      // WhatsApp message contains all order details, product IDs and image URLs/references.
+      const lines=o.items.map((i,n)=>`${n+1}. ${i.name} | Product ID: ${i.productId} | Qty: ${i.qty} | Price: $${(i.price*i.qty).toFixed(2)} | Image: ${i.image||"N/A"}`).join("\n");
+      const msg=`🛍️ STYLEDROP — NEW ORDER\n\nOrder ID: #${orderId}\nCustomer: ${fullName}\nActive Contact: ${phone}\nEmail: ${email}\nDelivery Address: ${address}\nPayment: ${pay}\nTotal: $${total.toFixed(2)}\n\nORDER ITEMS:\n${lines}\n\nStatus: Order Received`;
+      const cfg=window.STYLEDROP_CONFIG||{};
+      const wa=String(cfg.ADMIN_WHATSAPP||"233257053921").replace(/\D/g,"");
+      window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`,"_blank");
+
+      alert(`Order #${orderId} placed successfully. WhatsApp has been opened with the order details.`);
+      if(pay==="Mobile Money")showMomoPendingModal(orderId);
+      renderProducts();
+      if(currentUser.role==="admin")renderAdminDashboard();
+      return false;
+    };
+  };
+
+>
